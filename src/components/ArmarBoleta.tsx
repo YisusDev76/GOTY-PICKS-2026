@@ -26,7 +26,7 @@ const CLAVE_LOCAL = "goty-picks-2026";
 const PERSISTIR =
   process.env.NODE_ENV !== "development" || process.env.NEXT_PUBLIC_DEV_PERSISTIR === "1";
 /** Pausa antes de pasar sola a la siguiente categoría, para que se vea lo que marcaste. */
-const PAUSA_AVANCE = 1000;
+const PAUSA_AVANCE = 1500;
 const PAUSA_IGUAL = 250;
 
 type Estado = {
@@ -148,6 +148,20 @@ export function ArmarBoleta({ inicial }: { inicial?: { picks: Pick[]; nombre: st
     }));
     if (nuevo.fav != null && nuevo.bet != null) avanzarLuego(PAUSA_AVANCE);
     else cancelarAvance();
+  };
+
+  /** Tocar la portada: ❤️ y 💰 al mismo juego. Si ya lo estaban, otro toque los quita. */
+  const marcarAmbos = (cat: number, nominado: number) => {
+    const previo = estado.picks[cat];
+    const yaAmbos = previo?.fav === nominado && previo?.bet === nominado;
+    const nuevo = yaAmbos ? { fav: null, bet: null } : { fav: nominado, bet: nominado };
+    setEstado((e) => ({
+      ...e,
+      picks: { ...e.picks, [cat]: nuevo },
+      igual: e.igual.filter((x) => x !== cat),
+    }));
+    if (yaAmbos) cancelarAvance();
+    else avanzarLuego(PAUSA_AVANCE);
   };
 
   const marcarIgual = (cat: number) => {
@@ -347,7 +361,7 @@ export function ArmarBoleta({ inicial }: { inicial?: { picks: Pick[]; nombre: st
         </div>
         <p className="mt-2 text-sm text-tenue">
           Toca <span className="text-amor">❤️</span> si quieres que gane y <span className="text-oro">💰</span> si
-          apostarías por él.
+          apostarías por él. Toca la portada para marcar los dos.
         </p>
 
         {esIgual && (
@@ -367,6 +381,7 @@ export function ArmarBoleta({ inicial }: { inicial?: { picks: Pick[]; nombre: st
               esBet={sel.bet === i}
               onFav={() => marcar(cat, "fav", i)}
               onBet={() => marcar(cat, "bet", i)}
+              onAmbos={() => marcarAmbos(cat, i)}
             />
           ))}
         </ul>
@@ -426,21 +441,44 @@ function TarjetaNominado({
   esBet,
   onFav,
   onBet,
+  onAmbos,
 }: {
   nominado: Nominado;
   esFav: boolean;
   esBet: boolean;
   onFav: () => void;
   onBet: () => void;
+  onAmbos: () => void;
 }) {
+  const ambos = esFav && esBet;
   return (
     <li className="flex flex-col">
-      <Portada
-        nominado={nominado}
-        className={`ring-offset-2 ring-offset-fondo transition ${
-          esFav && esBet ? "ring-4 ring-oro" : esFav ? "ring-4 ring-amor" : esBet ? "ring-4 ring-oro" : ""
-        }`}
-      />
+      <button
+        type="button"
+        onClick={onAmbos}
+        aria-pressed={ambos}
+        aria-label={`Quiero que gane y apostaría por ${nominado.titulo}`}
+        className="relative block w-full rounded-xl transition active:scale-[0.98]"
+      >
+        {/* ❤️ y 💰 al mismo juego: borde con degradado cónico amor → oro → amor
+            (rojo arriba-izquierda, dorado abajo-derecha, sin costura donde cierra el círculo).
+            Dos capas detrás de la portada (borde de 4 px + hueco de 2 px), como el ring, sin mover nada. */}
+        {ambos && (
+          <>
+            <span
+              aria-hidden
+              className="absolute -inset-1.5 rounded-[18px] bg-[conic-gradient(from_315deg,var(--color-amor),var(--color-oro),var(--color-amor))]"
+            />
+            <span aria-hidden className="absolute -inset-0.5 rounded-[14px] bg-fondo" />
+          </>
+        )}
+        <Portada
+          nominado={nominado}
+          className={`relative ring-offset-2 ring-offset-fondo transition ${
+            ambos ? "" : esFav ? "ring-4 ring-amor" : esBet ? "ring-4 ring-oro" : ""
+          }`}
+        />
+      </button>
       {/* El nombre SIEMPRE va debajo de la portada, nunca encima. */}
       <p className="mt-2 text-sm font-semibold leading-snug">{nominado.titulo}</p>
       {nominado.detalle && <p className="text-xs text-tenue">{nominado.detalle}</p>}
