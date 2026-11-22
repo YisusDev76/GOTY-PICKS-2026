@@ -112,8 +112,10 @@ export function ArmarBoleta({ inicial }: { inicial?: { picks: Pick[]; nombre: st
   const estaCompleta = (cat: number) =>
     igual.has(cat) || (estado.picks[cat]?.fav != null && estado.picks[cat]?.bet != null);
   const completas = indices.filter(estaCompleta).length;
-  const enBoleta = indices.filter((i) => !igual.has(i));
-  const conAlgo = enBoleta.filter((i) => estado.picks[i]?.fav != null || estado.picks[i]?.bet != null).length;
+  /** Las que salen en la boleta: con ❤️ y 💰, y sin "Me da igual". */
+  const listas = indices.filter(
+    (i) => !igual.has(i) && estado.picks[i]?.fav != null && estado.picks[i]?.bet != null,
+  );
 
   const actualizar = (cambio: Partial<Estado>) => setEstado((e) => ({ ...e, ...cambio }));
 
@@ -154,17 +156,15 @@ export function ArmarBoleta({ inicial }: { inicial?: { picks: Pick[]; nombre: st
       setEstado((e) => ({ ...e, igual: e.igual.filter((x) => x !== cat) }));
       return;
     }
-    setEstado((e) => ({
-      ...e,
-      igual: [...e.igual, cat],
-      picks: { ...e.picks, [cat]: { fav: null, bet: null } },
-    }));
+    // No borramos los picks: si lo tocó sin querer, al desmarcarlo vuelven.
+    // Mientras esté en "Me da igual" no salen en la boleta (ver `listas`).
+    setEstado((e) => ({ ...e, igual: [...e.igual, cat] }));
     avanzarLuego(PAUSA_IGUAL);
   };
 
   const verBoleta = () => {
     cancelarAvance();
-    const picks: Pick[] = enBoleta.map((cat) => ({
+    const picks: Pick[] = listas.map((cat) => ({
       cat,
       fav: estado.picks[cat]?.fav ?? null,
       bet: estado.picks[cat]?.bet ?? null,
@@ -183,7 +183,10 @@ export function ArmarBoleta({ inicial }: { inicial?: { picks: Pick[]; nombre: st
     const dx = t.clientX - toque.current.x;
     const dy = t.clientY - toque.current.y;
     toque.current = null;
-    if (Math.abs(dx) > 60 && Math.abs(dx) > 1.5 * Math.abs(dy)) irA(dx < 0 ? pos + 1 : pos - 1);
+    if (Math.abs(dx) <= 60 || Math.abs(dx) <= 1.5 * Math.abs(dy)) return;
+    // Hacia atrás siempre; hacia adelante solo con la categoría terminada.
+    if (dx > 0) irA(pos - 1);
+    else if (estaCompleta(indices[pos])) irA(pos + 1);
   };
 
   if (estado.paso === "elegir") {
@@ -257,7 +260,10 @@ export function ArmarBoleta({ inicial }: { inicial?: { picks: Pick[]; nombre: st
             type="button"
             disabled={indices.length === 0}
             onClick={() => {
-              actualizar({ paso: "boleta" });
+              // Retoma en la primera categoría sin terminar (o en la última si ya están todas).
+              const pendiente = indices.findIndex((i) => !estaCompleta(i));
+              setDireccion("der");
+              actualizar({ paso: "boleta", actual: pendiente === -1 ? ultima : pendiente });
               window.scrollTo({ top: 0 });
             }}
             className="w-full rounded-full bg-oro px-6 py-4 font-bold text-black disabled:opacity-40"
@@ -273,6 +279,9 @@ export function ArmarBoleta({ inicial }: { inicial?: { picks: Pick[]; nombre: st
   const categoria = CATEGORIAS[cat];
   const sel = estado.picks[cat] ?? { fav: null, bet: null };
   const esIgual = igual.has(cat);
+  const lista = estaCompleta(cat);
+  const falta =
+    sel.fav == null && sel.bet == null ? "Elige ❤️ y 💰" : sel.fav == null ? "Falta ❤️" : "Falta 💰";
 
   return (
     <main className="mx-auto w-full max-w-3xl px-4 pt-6">
@@ -289,7 +298,7 @@ export function ArmarBoleta({ inicial }: { inicial?: { picks: Pick[]; nombre: st
         </button>
         <button
           type="button"
-          disabled={conAlgo === 0}
+          disabled={listas.length === 0}
           onClick={verBoleta}
           className="rounded-full border border-oro/60 px-4 py-2 text-sm font-semibold text-oro disabled:opacity-30"
         >
@@ -311,7 +320,7 @@ export function ArmarBoleta({ inicial }: { inicial?: { picks: Pick[]; nombre: st
           <span
             key={i}
             className={`h-1.5 flex-1 rounded-full ${
-              igual.has(i) ? "bg-tenue/50" : estaCompleta(i) ? "bg-oro" : "bg-borde"
+              igual.has(i) ? "bg-igual" : estaCompleta(i) ? "bg-oro" : "bg-borde"
             } ${n === pos ? "outline outline-1 outline-offset-1 outline-white/70" : ""}`}
           />
         ))}
@@ -341,6 +350,12 @@ export function ArmarBoleta({ inicial }: { inicial?: { picks: Pick[]; nombre: st
           apostarías por él.
         </p>
 
+        {esIgual && (
+          <p className="mt-3 rounded-2xl border border-igual/40 bg-igual/10 px-4 py-2 text-sm text-igual">
+            🤷 Me da igual: no sale en tu boleta. Toca un juego si cambias de idea.
+          </p>
+        )}
+
         <ul
           className={`mt-4 grid grid-cols-2 gap-x-3 gap-y-5 transition sm:grid-cols-3 ${esIgual ? "opacity-35" : ""}`}
         >
@@ -355,46 +370,48 @@ export function ArmarBoleta({ inicial }: { inicial?: { picks: Pick[]; nombre: st
             />
           ))}
         </ul>
-
-        <button
-          type="button"
-          onClick={() => marcarIgual(cat)}
-          aria-pressed={esIgual}
-          className={`mt-6 w-full rounded-2xl border px-4 py-3 font-semibold transition ${
-            esIgual ? "border-tenue bg-tenue/20 text-white" : "border-dashed border-borde text-tenue"
-          }`}
-        >
-          {esIgual ? "🤷 Me da igual · no sale en tu boleta" : "🤷 Me da igual esta categoría"}
-        </button>
       </section>
 
       <BarraInferior>
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-2">
           <button
             type="button"
             disabled={pos === 0}
             onClick={() => irA(pos - 1)}
             aria-label="Categoría anterior"
-            className="rounded-full border border-borde px-5 py-4 font-bold disabled:opacity-30"
+            className="shrink-0 rounded-full border border-borde px-4 py-4 font-bold leading-6 disabled:opacity-30"
           >
             ←
           </button>
+          {/* Siempre a la vista junto a Siguiente: es la salida si no quieres elegir. */}
+          <button
+            type="button"
+            onClick={() => marcarIgual(cat)}
+            aria-pressed={esIgual}
+            className={`shrink-0 whitespace-nowrap rounded-full border px-3 py-4 text-sm font-semibold leading-6 transition ${
+              esIgual ? "border-igual bg-igual/15 text-igual" : "border-dashed border-borde text-tenue"
+            }`}
+          >
+            🤷 Me da igual{esIgual ? " ✓" : ""}
+          </button>
+          {/* No se avanza con la categoría a medias: el botón dice qué falta. */}
           {pos < ultima ? (
             <button
               type="button"
+              disabled={!lista}
               onClick={() => irA(pos + 1)}
-              className="flex-1 rounded-full bg-oro px-6 py-4 font-bold text-black"
+              className="min-w-0 flex-1 whitespace-nowrap rounded-full bg-oro px-3 py-4 font-bold leading-6 text-black disabled:bg-panel disabled:text-sm disabled:text-tenue"
             >
-              Siguiente →
+              {lista ? "Siguiente →" : falta}
             </button>
           ) : (
             <button
               type="button"
-              disabled={conAlgo === 0}
+              disabled={!lista || listas.length === 0}
               onClick={verBoleta}
-              className="flex-1 rounded-full bg-oro px-6 py-4 font-bold text-black disabled:opacity-40"
+              className="min-w-0 flex-1 whitespace-nowrap rounded-full bg-oro px-3 py-4 font-bold leading-6 text-black disabled:bg-panel disabled:text-sm disabled:text-tenue"
             >
-              Ver mi boleta →
+              {!lista ? falta : listas.length === 0 ? "Elige al menos una" : "Ver mi boleta →"}
             </button>
           )}
         </div>
