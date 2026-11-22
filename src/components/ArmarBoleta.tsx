@@ -18,6 +18,13 @@ const MODOS: { id: Modo; titulo: string; detalle: string }[] = [
 ];
 
 const CLAVE_LOCAL = "goty-picks-2026";
+/**
+ * En `npm run dev` cada recarga empieza de cero para poder probar el flujo completo.
+ * Para probar el guardado en dev, pon NEXT_PUBLIC_DEV_PERSISTIR=1 en .env.local.
+ * Next reemplaza estas variables al compilar, así que en producción esto siempre es `true`.
+ */
+const PERSISTIR =
+  process.env.NODE_ENV !== "development" || process.env.NEXT_PUBLIC_DEV_PERSISTIR === "1";
 /** Pausa antes de pasar sola a la siguiente categoría, para que se vea lo que marcaste. */
 const PAUSA_AVANCE = 1000;
 const PAUSA_IGUAL = 250;
@@ -65,9 +72,13 @@ export function ArmarBoleta({ inicial }: { inicial?: { picks: Pick[]; nombre: st
   useEffect(() => {
     if (!inicial?.picks.length) {
       try {
-        const guardado = localStorage.getItem(CLAVE_LOCAL);
-        // eslint-disable-next-line react-hooks/set-state-in-effect -- leer localStorage solo es posible tras montar
-        if (guardado) setEstado((e) => ({ ...e, ...JSON.parse(guardado) }));
+        if (!PERSISTIR) {
+          localStorage.removeItem(CLAVE_LOCAL);
+        } else {
+          const guardado = localStorage.getItem(CLAVE_LOCAL);
+          // eslint-disable-next-line react-hooks/set-state-in-effect -- leer localStorage solo es posible tras montar
+          if (guardado) setEstado((e) => ({ ...e, ...JSON.parse(guardado) }));
+        }
       } catch {
         /* modo incógnito o datos corruptos: empezamos de cero */
       }

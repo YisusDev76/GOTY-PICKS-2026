@@ -15,6 +15,8 @@ Al final ves tu boleta en la app y la exportas como imagen lista para Instagram 
 1. **Eliges cuántas categorías**: las 5 principales, las 10 principales, todas (30) o manual.
 2. **Armas la boleta**: portadas grandes con el nombre debajo y dos botones por nominado (❤️ y 💰).
    Lo que llevas se guarda solo en tu navegador (`localStorage`), así que puedes cerrar y volver.
+   En `npm run dev` cada recarga empieza de cero para probar el flujo; pon `NEXT_PUBLIC_DEV_PERSISTIR=1`
+   en `.env.local` si quieres probar el guardado.
 3. **Ves tu resultado** en `/resultado?p=...`. Ese link ya contiene tus picks, así que funciona
    aunque no haya base de datos.
 4. **Exportas la imagen**: "Compartir imagen" abre el menú nativo del celular (Instagram, WhatsApp...)
