@@ -35,9 +35,9 @@ export default async function BoletaCompartida({ params }: Props) {
   if (!boleta || boleta.picks.length === 0) notFound();
 
   return (
-    <main className="mx-auto w-full max-w-xl px-4 pt-8">
-      <VistaBoleta picks={boleta.picks} nombre={boleta.nombre} />
-      <Link href="/" className="mt-6 block rounded-full bg-oro px-6 py-4 text-center font-bold text-black">
+    <main className="mx-auto w-full max-w-xl px-4 pt-10">
+      <VistaBoleta picks={boleta.picks} nombre={boleta.nombre} folio={id} />
+      <Link href="/" className="boton-oro chaflan mt-6 block px-6 py-4 text-center [--corte:10px]">
         Arma tu propia boleta
       </Link>
       <Exportar codigo={boleta.codigo} nombre={boleta.nombre} backend idGuardado={id} />

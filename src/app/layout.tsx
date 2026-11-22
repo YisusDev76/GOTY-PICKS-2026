@@ -1,8 +1,15 @@
 import type { Metadata, Viewport } from "next";
-import { Archivo_Black, Inter } from "next/font/google";
+import { Instrument_Serif, Inter, Silkscreen } from "next/font/google";
 import "./globals.css";
 
-const archivo = Archivo_Black({ variable: "--font-archivo", subsets: ["latin"], weight: "400" });
+// Serif de gala para títulos, Silkscreen para la "voz de videojuego" e Inter para leer.
+const instrument = Instrument_Serif({
+  variable: "--font-instrument",
+  subsets: ["latin"],
+  weight: "400",
+  style: ["normal", "italic"],
+});
+const silkscreen = Silkscreen({ variable: "--font-silkscreen", subsets: ["latin"], weight: "400" });
 const inter = Inter({ variable: "--font-inter", subsets: ["latin"] });
 
 // URL pública del sitio: Vercel la expone sola en producción. Sirve para que
@@ -19,14 +26,14 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#0b0a12",
+  themeColor: "#120e2a",
   width: "device-width",
   initialScale: 1,
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="es" className={`${archivo.variable} ${inter.variable} h-full antialiased`}>
+    <html lang="es" className={`${instrument.variable} ${silkscreen.variable} ${inter.variable} h-full antialiased`}>
       <body className="min-h-full flex flex-col">
         {children}
         <footer className="mt-auto px-4 pb-28 pt-10 text-center text-xs text-tenue">

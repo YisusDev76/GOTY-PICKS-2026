@@ -1,4 +1,4 @@
-import { CATEGORIAS, type Categoria, type Nominado } from "@/data/nominados";
+import { CATEGORIAS, EDICION, type Categoria, type Nominado } from "@/data/nominados";
 
 /**
  * Una boleta = lista de categorías elegidas, y en cada una dos picks:
@@ -128,4 +128,10 @@ export function tono(texto: string): number {
   let h = 0;
   for (const ch of texto) h = (h * 31 + ch.charCodeAt(0)) % 360;
   return h;
+}
+
+/** Días que faltan para la ceremonia (0 = es hoy, negativo = ya pasó). Se cuenta en hora de México. */
+export function diasParaLaGala(ahora = Date.now()): number {
+  const gala = Date.parse(`${EDICION.fechaCeremonia}T00:00:00-06:00`);
+  return Math.ceil((gala - ahora) / 86_400_000);
 }

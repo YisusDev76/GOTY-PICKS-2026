@@ -4,17 +4,19 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { CATEGORIAS, categoriasPrincipales, type Nominado } from "@/data/nominados";
 import { limpiarNombre, urlResultado, type Pick } from "@/lib/picks";
+import { IconoPixel } from "./IconoPixel";
 import { Portada } from "./Portada";
 
 type Modo = "todas" | "top5" | "top10" | "manual";
 type Paso = "elegir" | "boleta";
 type Seleccion = Record<number, { fav: number | null; bet: number | null }>;
 
-const MODOS: { id: Modo; titulo: string; detalle: string }[] = [
-  { id: "top5", titulo: "Las 5 principales", detalle: "Juego del Año y las grandes" },
-  { id: "top10", titulo: "Las 10 principales", detalle: "Un poco más a fondo" },
-  { id: "todas", titulo: "Todas", detalle: `${CATEGORIAS.length} categorías, modo experto` },
-  { id: "manual", titulo: "Manual", detalle: "Tú eliges cuáles" },
+/** Se presentan como el menú de dificultad de un juego: `cuantas` va a la derecha en letra de píxel. */
+const MODOS: { id: Modo; titulo: string; detalle: string; cuantas: string }[] = [
+  { id: "top5", titulo: "Las 5 principales", detalle: "Juego del Año y las grandes", cuantas: "5" },
+  { id: "top10", titulo: "Las 10 principales", detalle: "Un poco más a fondo", cuantas: "10" },
+  { id: "todas", titulo: "Todas", detalle: "Modo experto", cuantas: String(CATEGORIAS.length) },
+  { id: "manual", titulo: "Manual", detalle: "Tú eliges cuáles", cuantas: "?" },
 ];
 
 const CLAVE_LOCAL = "goty-picks-2026";
@@ -47,7 +49,14 @@ function indicesDeModo(modo: Modo, manual: number[]): number[] {
   return categoriasPrincipales(modo === "top5" ? 5 : 10).map((c) => CATEGORIAS.indexOf(c));
 }
 
-export function ArmarBoleta({ inicial }: { inicial?: { picks: Pick[]; nombre: string } }) {
+export function ArmarBoleta({
+  inicial,
+  dias,
+}: {
+  inicial?: { picks: Pick[]; nombre: string };
+  /** Días para la ceremonia; lo calcula el servidor para no desfasar la hidratación. */
+  dias: number;
+}) {
   const router = useRouter();
   const [estado, setEstado] = useState<Estado>(() =>
     inicial && inicial.picks.length > 0
@@ -205,38 +214,52 @@ export function ArmarBoleta({ inicial }: { inicial?: { picks: Pick[]; nombre: st
 
   if (estado.paso === "elegir") {
     return (
-      <main className="mx-auto w-full max-w-3xl px-4 pt-8">
-        <Encabezado />
+      <main className="mx-auto w-full max-w-xl px-4 pt-10 sm:pt-16">
+        <Encabezado dias={dias} />
 
-        <section className="mt-8">
-          <h2 className="text-sm font-bold uppercase tracking-widest text-oro">1 · ¿Cuántas categorías?</h2>
-          <div className="mt-3 grid grid-cols-2 gap-3">
+        <section className="mt-12" aria-labelledby="titulo-modo">
+          <h2 id="titulo-modo" className="font-display text-3xl">
+            ¿Cuántas categorías?
+          </h2>
+          {/* Menú de "dificultad": el cursor de píxel marca la opción elegida. */}
+          <ul className="mt-4 border-t border-borde">
             {MODOS.map((m) => {
               const activo = estado.modo === m.id;
               return (
-                <button
-                  key={m.id}
-                  type="button"
-                  onClick={() => actualizar({ modo: m.id })}
-                  aria-pressed={activo}
-                  className={`rounded-2xl border p-4 text-left transition ${
-                    activo ? "border-oro bg-oro/10" : "border-borde bg-panel hover:border-tenue"
-                  }`}
-                >
-                  <span className="block font-bold">{m.titulo}</span>
-                  <span className="mt-1 block text-sm text-tenue">{m.detalle}</span>
-                </button>
+                <li key={m.id} className="border-b border-borde">
+                  <button
+                    type="button"
+                    onClick={() => actualizar({ modo: m.id })}
+                    aria-pressed={activo}
+                    className={`grid min-h-16 w-full grid-cols-[1.25rem_1fr_auto] items-center gap-x-3 py-3 pr-1 text-left transition-colors focus-visible:bg-oro/10 focus-visible:outline-none ${
+                      activo ? "bg-[linear-gradient(90deg,rgb(234_184_74/0.14),transparent_80%)]" : "hover:bg-white/[0.03]"
+                    }`}
+                  >
+                    <span className="flex justify-center text-base">
+                      {activo && <IconoPixel nombre="cursor" className="parpadeo" />}
+                    </span>
+                    <span>
+                      <span className={`block font-display text-2xl leading-tight ${activo ? "" : "text-marfil/75"}`}>
+                        {m.titulo}
+                      </span>
+                      <span className="block text-sm text-tenue">{m.detalle}</span>
+                    </span>
+                    <span className={`font-pixel text-2xl ${activo ? "text-oro" : "text-tenue/60"}`}>
+                      {m.cuantas}
+                    </span>
+                  </button>
+                </li>
               );
             })}
-          </div>
+          </ul>
 
           {estado.modo === "manual" && (
-            <ul className="mt-4 divide-y divide-borde rounded-2xl border border-borde bg-panel">
+            <ul className="mt-4 divide-y divide-borde border-y border-borde">
               {CATEGORIAS.map((c, i) => {
                 const marcada = estado.manual.includes(i);
                 return (
                   <li key={c.id}>
-                    <label className="flex min-h-12 cursor-pointer items-center gap-3 px-4 py-2">
+                    <label className="flex min-h-12 cursor-pointer items-center gap-3 px-1 py-2">
                       <input
                         type="checkbox"
                         className="size-5 accent-[var(--color-oro)]"
@@ -256,17 +279,25 @@ export function ArmarBoleta({ inicial }: { inicial?: { picks: Pick[]; nombre: st
           )}
         </section>
 
-        <section className="mt-8">
-          <h2 className="text-sm font-bold uppercase tracking-widest text-oro">2 · Tu nombre (opcional)</h2>
-          <input
-            type="text"
-            value={estado.nombre}
-            maxLength={30}
-            onChange={(e) => actualizar({ nombre: e.target.value })}
-            onBlur={() => actualizar({ nombre: limpiarNombre(estado.nombre) })}
-            placeholder="Aparece en tu imagen: “Los picks de …”"
-            className="mt-3 w-full rounded-2xl border border-borde bg-panel px-4 py-3 text-base placeholder:text-tenue focus:border-oro focus:outline-none"
-          />
+        <section className="mt-12" aria-labelledby="titulo-nombre">
+          <h2 id="titulo-nombre" className="font-display text-3xl">
+            ¿Cómo te llamas?
+          </h2>
+          <p className="mt-1 text-sm text-tenue">Opcional. Sale en tu imagen como “Los picks de …”.</p>
+          {/* Como capturar tu nombre en la tabla de récords: P1 y una línea. */}
+          <label className="mt-4 flex items-baseline gap-3 border-b-2 border-borde pb-1 transition-colors focus-within:border-oro">
+            <span className="font-pixel text-base text-oro">P1</span>
+            <input
+              type="text"
+              value={estado.nombre}
+              maxLength={30}
+              onChange={(e) => actualizar({ nombre: e.target.value })}
+              onBlur={() => actualizar({ nombre: limpiarNombre(estado.nombre) })}
+              placeholder="Tu nombre"
+              aria-label="Tu nombre (opcional)"
+              className="min-w-0 flex-1 bg-transparent font-display text-3xl placeholder:text-tenue/50 focus:outline-none"
+            />
+          </label>
         </section>
 
         <BarraInferior>
@@ -280,9 +311,11 @@ export function ArmarBoleta({ inicial }: { inicial?: { picks: Pick[]; nombre: st
               actualizar({ paso: "boleta", actual: pendiente === -1 ? ultima : pendiente });
               window.scrollTo({ top: 0 });
             }}
-            className="w-full rounded-full bg-oro px-6 py-4 font-bold text-black disabled:opacity-40"
+            className="boton-oro chaflan w-full px-6 py-4 [--corte:10px]"
           >
-            Armar mi boleta ({indices.length} {indices.length === 1 ? "categoría" : "categorías"})
+            {indices.length === 0
+              ? "Elige al menos una categoría"
+              : `Armar mi boleta (${indices.length} ${indices.length === 1 ? "categoría" : "categorías"})`}
           </button>
         </BarraInferior>
       </main>
@@ -510,16 +543,29 @@ function TarjetaNominado({
   );
 }
 
-function Encabezado() {
+function Encabezado({ dias }: { dias: number }) {
+  const cuenta =
+    dias > 1 ? `Faltan ${dias} días para la gala` : dias === 1 ? "La gala es mañana" : dias === 0 ? "La gala es hoy" : null;
   return (
     <header>
-      <p className="text-xs font-bold uppercase tracking-[0.3em] text-oro">The Game Awards · 10 dic 2026</p>
-      <h1 className="mt-2 font-display text-4xl uppercase leading-none sm:text-6xl">GOTY Picks 2026</h1>
-      <p className="mt-3 max-w-prose text-tenue">
-        En cada categoría marca <span className="text-amor">❤️</span> al que quieres que gane y{" "}
-        <span className="text-oro">💰</span> al que crees que va a ganar. Al final te llevas tu boleta como
-        imagen para Instagram.
+      {/* La fusión en el propio título: serif de gala + año en píxel. */}
+      <h1 className="font-display text-[4.5rem] leading-[0.85] tracking-tight sm:text-8xl">
+        GOTY Picks
+        <span className="texto-oro mt-3 block font-pixel text-[2rem] leading-none tracking-normal sm:text-[3rem]">
+          2026
+        </span>
+      </h1>
+      <p className="mt-6 max-w-[34ch] text-lg leading-relaxed text-marfil/85">
+        En cada categoría marca <IconoPixel nombre="corazon" titulo="corazón" className="mx-0.5 align-[-0.1em]" /> al
+        que quieres que gane y <IconoPixel nombre="moneda" titulo="moneda" className="mx-0.5 align-[-0.1em]" /> al que
+        crees que va a ganar. Al final te llevas tu boleta como imagen para Instagram.
       </p>
+      {cuenta && (
+        <p className="mt-5 flex flex-wrap items-baseline gap-x-2">
+          <span className="font-pixel text-base text-oro">{cuenta}</span>
+          <span className="text-sm text-tenue">El 10 de diciembre se entregan los premios.</span>
+        </p>
+      )}
     </header>
   );
 }
