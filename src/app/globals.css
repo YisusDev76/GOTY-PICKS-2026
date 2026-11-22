@@ -5,8 +5,9 @@
   --color-fondo: #0b0a12;
   --color-panel: #16141f;
   --color-borde: #2a2738;
-  --color-oro: #f5c451;
-  --color-amor: #ff4d7d;
+  --color-oro: #f7b733;
+  /* Rojo pasión (antes #ff4d7d, se veía rosado/deslavado). */
+  --color-amor: #e8173f;
   --color-tenue: #9b97ad;
   /* "Me da igual": lavanda, se distingue del oro (completa) y del borde (pendiente). */
   --color-igual: #b4a9ff;
