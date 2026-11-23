@@ -34,9 +34,10 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="es" className={`${instrument.variable} ${silkscreen.variable} ${inter.variable} h-full antialiased`}>
-      <body className="min-h-full flex flex-col">
+      <body className="group min-h-full flex flex-col">
         {children}
-        <footer className="mt-auto px-4 pb-28 pt-10 text-center text-xs text-tenue">
+        {/* El hueco para la barra fija solo hace falta en las pantallas que la tienen. */}
+        <footer className="mt-auto px-4 pb-8 pt-10 text-center text-xs text-tenue group-has-[[data-barra-inferior]]:pb-28">
           Proyecto de fans, sin relación oficial con The Game Awards. Los nombres de juegos pertenecen a
           sus dueños.
         </footer>
