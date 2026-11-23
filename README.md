@@ -158,7 +158,13 @@ y la imagen para Instagram.
 4. **Estados de error**: `/b/<id>` con un id que no existe cae en el 404 por defecto de Next; falta
    `src/app/not-found.tsx` con el estilo de la app.
 5. **Modo manual**: la lista de categorías usa checkboxes nativos.
-6. **`BarraInferior` y footer**: ya heredan los colores nuevos; solo falta revisarlos con lo demás terminado.
+6. **Contenedor de `BarraInferior` y footer** (lo de adentro de la barra es el punto 3):
+   - La barra usa `bg-fondo/95 backdrop-blur`, el efecto vidrio que queremos evitar. Pasarla a terciopelo
+     sólido con `perforado` arriba en vez del `border-t`, para que se lea como el talón de la boleta.
+   - Footer: agregar un link discreto a GitHub en la misma línea del aviso ("hecho por YisusDev76 · código").
+   - Imagen exportada (`api/imagen/route.tsx`): sumar la URL del sitio junto a "GOTY Picks 2026"; hoy quien
+     ve una historia no tiene cómo llegar a la app.
+   - Junto a "Crear link" (`Exportar.tsx`): una línea que avise que cualquiera con el link puede ver la boleta.
 
 ## Créditos
 

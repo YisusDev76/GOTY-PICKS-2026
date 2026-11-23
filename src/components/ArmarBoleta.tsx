@@ -329,7 +329,7 @@ export function ArmarBoleta({
   const sel = estado.picks[cat] ?? { fav: null, bet: null };
   const esIgual = igual.has(cat);
   const lista = estaCompleta(cat);
-  const falta = "Elige ❤️ o 💰";
+  const falta = "❤️, 💰 o ambos";
 
   return (
     <main className="mx-auto w-full max-w-3xl px-4 pt-6">
@@ -575,7 +575,7 @@ function Encabezado({ dias }: { dias: number }) {
 /** Barra fija abajo: en móvil el botón principal queda siempre al alcance del pulgar. */
 function BarraInferior({ children }: { children: React.ReactNode }) {
   return (
-    <div className="fixed inset-x-0 bottom-0 z-20 border-t border-borde bg-fondo/95 px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-3 backdrop-blur">
+    <div data-barra-inferior className="fixed inset-x-0 bottom-0 z-20 border-t border-borde bg-fondo/95 px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-3 backdrop-blur">
       <div className="mx-auto max-w-3xl">{children}</div>
     </div>
   );
