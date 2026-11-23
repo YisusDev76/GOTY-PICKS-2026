@@ -1,0 +1,76 @@
+/**
+ * Iconos en pixel art dibujados a mano: cada letra de `filas` es un píxel
+ * ("." = vacío) y su color sale de `colores`. Los usa la app (IconoPixel)
+ * y la imagen para Instagram (como SVG), así ambos se ven idénticos.
+ */
+const ICONOS = {
+  // ❤️ Quiero que gane
+  corazon: {
+    colores: { r: "#e8173f", h: "#ff8aa0", d: "#a10e2c" },
+    filas: [
+      ".rr...rr.",
+      "rhhr.rrrr",
+      "rhrrrrrrr",
+      "rrrrrrrrr",
+      ".rrrrrrd.",
+      "..rrrrd..",
+      "...rrd...",
+      "....d....",
+    ],
+  },
+  // 💰 Apostaría
+  moneda: {
+    colores: { o: "#a8741f", f: "#eab84a", s: "#fff0b8", d: "#c48f2c" },
+    filas: [
+      "...oooo...",
+      ".ooffffoo.",
+      ".osffdffo.",
+      "osfffdfffo",
+      "osfffdfffo",
+      "offffdfffo",
+      "offffdfffo",
+      ".offfdffo.",
+      ".ooffffoo.",
+      "...oooo...",
+    ],
+  },
+  // Cursor de menú
+  cursor: {
+    colores: { x: "#eab84a" },
+    filas: ["x...", "xx..", "xxx.", "xxxx", "xxx.", "xx..", "x..."],
+  },
+} satisfies Record<string, { colores: Record<string, string>; filas: string[] }>;
+
+export type NombrePixel = keyof typeof ICONOS;
+
+export type DibujoPixel = {
+  ancho: number;
+  alto: number;
+  /** Tramos horizontales del mismo color (menos elementos que un rect por píxel). */
+  tramos: { x: number; y: number; largo: number; color: string }[];
+};
+
+export function dibujoPixel(nombre: NombrePixel): DibujoPixel {
+  const { colores, filas } = ICONOS[nombre];
+  const paleta: Record<string, string> = colores;
+  const tramos: DibujoPixel["tramos"] = [];
+  filas.forEach((fila, y) => {
+    let x = 0;
+    while (x < fila.length) {
+      const letra = fila[x];
+      let fin = x + 1;
+      while (fin < fila.length && fila[fin] === letra) fin++;
+      if (letra !== ".") tramos.push({ x, y, largo: fin - x, color: paleta[letra] });
+      x = fin;
+    }
+  });
+  return { ancho: filas[0].length, alto: filas.length, tramos };
+}
+
+export function svgPixel(nombre: NombrePixel): string {
+  const { ancho, alto, tramos } = dibujoPixel(nombre);
+  const rects = tramos
+    .map((t) => `<rect x="${t.x}" y="${t.y}" width="${t.largo}" height="1" fill="${t.color}"/>`)
+    .join("");
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${ancho} ${alto}" shape-rendering="crispEdges">${rects}</svg>`;
+}

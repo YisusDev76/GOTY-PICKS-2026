@@ -1,9 +1,8 @@
 import { ImageResponse } from "next/og";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
-import { BOLSA, CORAZON } from "@/assets/emoji";
-import { EDICION } from "@/data/nominados";
 import { decodificar, FORMATOS, legible, limpiarNombre, type Formato, type PickLegible } from "@/lib/picks";
+import { dibujoPixel, svgPixel, type NombrePixel } from "@/lib/pixel";
 
 /**
  * GET /api/imagen?p=<codigo>&n=<nombre>&f=post|historia
@@ -15,14 +14,28 @@ import { decodificar, FORMATOS, legible, limpiarNombre, type Formato, type PickL
 
 // Las fuentes no dependen de la petición: se leen una sola vez al cargar el módulo.
 const carpeta = join(process.cwd(), "src/assets/fonts");
-const fuentes = Promise.all([
-  readFile(join(carpeta, "ArchivoBlack-Regular.ttf")),
-  readFile(join(carpeta, "Inter-Medium.ttf")),
-  readFile(join(carpeta, "Inter-ExtraBold.ttf")),
-]);
+const fuentes = Promise.all(
+  ["InstrumentSerif-Regular.ttf", "InstrumentSerif-Italic.ttf", "Silkscreen-Regular.ttf", "Inter-Medium.ttf", "Inter-ExtraBold.ttf"].map(
+    (f) => readFile(join(carpeta, f)),
+  ),
+);
 
-const ORO = "#f5c451";
-const FONDO = "#0b0a12";
+// Mismos valores que los tokens de globals.css.
+const C = {
+  fondo: "#120e2a",
+  oro: "#eab84a",
+  oroOscuro: "#a8741f",
+  marfil: "#f4ead6",
+  tenue: "#a49dc7",
+};
+
+/** Iconos de píxel como imagen: los mismos que dibuja la app. */
+const ICONO: Record<NombrePixel, { src: string; proporcion: number }> = Object.fromEntries(
+  (["corazon", "moneda", "cursor"] as const).map((n) => {
+    const { ancho, alto } = dibujoPixel(n);
+    return [n, { src: `data:image/svg+xml;base64,${Buffer.from(svgPixel(n)).toString("base64")}`, proporcion: ancho / alto }];
+  }),
+) as Record<NombrePixel, { src: string; proporcion: number }>;
 
 export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
@@ -35,13 +48,15 @@ export async function GET(request: Request) {
     return new Response("Boleta inválida", { status: 400 });
   }
 
-  const [archivo, interMedium, interBold] = await fuentes;
+  const [serif, serifItalica, pixel, interMedium, interBold] = await fuentes;
 
   return new ImageResponse(<Boleta picks={picks} nombre={nombre} ancho={ancho} alto={alto} />, {
     width: ancho,
     height: alto,
     fonts: [
-      { name: "Archivo", data: archivo, weight: 400, style: "normal" },
+      { name: "Instrument Serif", data: serif, weight: 400, style: "normal" },
+      { name: "Instrument Serif", data: serifItalica, weight: 400, style: "italic" },
+      { name: "Silkscreen", data: pixel, weight: 400, style: "normal" },
       { name: "Inter", data: interMedium, weight: 500, style: "normal" },
       { name: "Inter", data: interBold, weight: 800, style: "normal" },
     ],
@@ -52,6 +67,13 @@ export async function GET(request: Request) {
   });
 }
 
+const mismoJuego = (p: PickLegible) =>
+  p.fav != null && p.bet != null && p.fav.titulo === p.bet.titulo && p.fav.detalle === p.bet.detalle;
+
+/**
+ * Un boleto de gala: doble filete de oro con esquinas de píxel, el nombre en
+ * serif grande, los picks en una o dos columnas y la línea de corte antes del pie.
+ */
 function Boleta({
   picks,
   nombre,
@@ -63,21 +85,25 @@ function Boleta({
   ancho: number;
   alto: number;
 }) {
-  const padding = 64;
-  const alturaEncabezado = alto > 1500 ? 360 : 270;
-  const alturaPie = 90;
+  const historia = alto > 1500;
+  const margenMarco = 30;
+  const padding = 78;
+  const anchoUtil = ancho - padding * 2;
+  const alturaEncabezado = (historia ? 400 : 330) - (nombre ? 0 : 60);
+  const alturaPie = 96;
   const columnas = picks.length > 8 ? 2 : 1;
   const filas = Math.ceil(picks.length / columnas);
-  const espacio = 14;
+  const espacioColumnas = 36;
   const alturaCuerpo = alto - padding * 2 - alturaEncabezado - alturaPie;
-  const alturaFila = (alturaCuerpo - espacio * (filas - 1)) / filas;
-  const anchoTarjeta = (ancho - padding * 2 - espacio * (columnas - 1)) / columnas;
+  const alturaFila = alturaCuerpo / filas;
+  const anchoColumna = (anchoUtil - espacioColumnas * (columnas - 1)) / columnas;
 
-  // Escala de letra según cuánto espacio tiene cada tarjeta.
-  const letraPick = Math.round(Math.min(alturaFila * 0.25, columnas === 1 ? 40 : 28));
-  const letraCategoria = Math.round(Math.max(14, letraPick * 0.62));
+  // Escala de letra según cuánto espacio tiene cada fila.
+  const letraPick = Math.round(Math.min(alturaFila * 0.24, columnas === 1 ? 40 : 28));
+  const letraCategoria = Math.round(Math.max(20, letraPick * 0.9));
 
-  const titulo = nombre ? `Los picks de ${nombre}` : "Mis picks";
+  // El nombre va en una sola línea: se achica si es largo (la serif mide ~0,45 em por letra).
+  const tamNombre = Math.min(historia ? 150 : 128, Math.floor(anchoUtil / (Math.max(nombre.length, 6) * 0.45)));
 
   return (
     <div
@@ -85,105 +111,141 @@ function Boleta({
         width: "100%",
         height: "100%",
         display: "flex",
-        flexDirection: "column",
-        padding,
-        backgroundColor: FONDO,
-        backgroundImage: `radial-gradient(circle at 15% 0%, rgba(245,196,81,0.28), transparent 45%), radial-gradient(circle at 100% 100%, rgba(139,92,246,0.30), transparent 50%)`,
-        color: "white",
+        backgroundColor: C.fondo,
+        backgroundImage: `radial-gradient(ellipse at 50% 0%, rgba(206,196,255,0.20) 0%, rgba(206,196,255,0) 55%), radial-gradient(ellipse at 50% 100%, rgba(6,4,18,0.85) 0%, rgba(6,4,18,0) 60%)`,
+        color: C.marfil,
         fontFamily: "Inter",
       }}
     >
-      {/* Encabezado */}
-      <div style={{ display: "flex", flexDirection: "column", height: alturaEncabezado }}>
-        <div
-          style={{
-            display: "flex",
-            fontSize: 26,
-            fontWeight: 800,
-            letterSpacing: 6,
-            color: ORO,
-            textTransform: "uppercase",
-          }}
-        >
-          {`GOTY Picks · ${EDICION.nombre}`}
-        </div>
-        <div
-          style={{
-            display: "flex",
-            fontFamily: "Archivo",
-            fontSize: alto > 1500 ? 88 : 72,
-            lineHeight: 1.05,
-            marginTop: 18,
-            textTransform: "uppercase",
-          }}
-        >
-          {titulo}
-        </div>
-        <div style={{ display: "flex", alignItems: "center", gap: 10, marginTop: 22, fontSize: 26, color: "#c9c6d6" }}>
-          <Icono src={CORAZON} tam={28} />
-          <span style={{ marginRight: 24 }}>quiero que gane</span>
-          <Icono src={BOLSA} tam={28} />
-          <span>apostaría</span>
-        </div>
-      </div>
+      <Marco margen={margenMarco} ancho={ancho} alto={alto} />
 
-      {/* Tarjetas: repartidas en 1 o 2 columnas */}
-      <div style={{ display: "flex", gap: espacio, height: alturaCuerpo }}>
-        {Array.from({ length: columnas }, (_, c) => (
-          <div key={c} style={{ display: "flex", flexDirection: "column", gap: espacio, width: anchoTarjeta }}>
-            {picks.slice(c * filas, (c + 1) * filas).map((p) => (
-              <Tarjeta
-                key={p.categoria.id}
-                pick={p}
-                ancho={anchoTarjeta}
-                alto={alturaFila}
-                letraPick={letraPick}
-                letraCategoria={letraCategoria}
-              />
-            ))}
+      <div style={{ display: "flex", flexDirection: "column", width: "100%", height: "100%", padding }}>
+        {/* Encabezado */}
+        <div style={{ display: "flex", flexDirection: "column", height: alturaEncabezado }}>
+          <div style={{ display: "flex", fontFamily: "Silkscreen", fontSize: 32, color: C.oro }}>GOTY Picks 2026</div>
+          {nombre ? (
+            <div style={{ display: "flex", flexDirection: "column", marginTop: 22 }}>
+              <div style={{ display: "flex", fontFamily: "Instrument Serif", fontStyle: "italic", fontSize: 54, color: C.tenue, lineHeight: 1 }}>
+                Los picks de
+              </div>
+              <div style={{ display: "flex", fontFamily: "Instrument Serif", fontSize: tamNombre, lineHeight: 1, letterSpacing: -2 }}>
+                {nombre}
+              </div>
+            </div>
+          ) : (
+            <div style={{ display: "flex", fontFamily: "Instrument Serif", fontSize: historia ? 150 : 128, lineHeight: 1, marginTop: 22, letterSpacing: -2 }}>
+              Mis picks
+            </div>
+          )}
+          <div style={{ display: "flex", alignItems: "center", gap: 12, marginTop: "auto", fontSize: 26, color: C.tenue }}>
+            <Icono nombre="corazon" tam={26} />
+            <span style={{ marginRight: 28 }}>quiero que gane</span>
+            <Icono nombre="moneda" tam={26} />
+            <span>apostaría</span>
           </div>
-        ))}
-      </div>
+        </div>
 
-      {/* Pie */}
-      <div
-        style={{
-          display: "flex",
-          justifyContent: "space-between",
-          alignItems: "flex-end",
-          height: alturaPie,
-          fontSize: 24,
-          color: "#9b97ad",
-        }}
-      >
-        <span>¿Y los tuyos? Arma tu boleta</span>
-        <span style={{ color: ORO, fontWeight: 800 }}>10 · DIC · 2026</span>
+        {/* Picks: repartidos en 1 o 2 columnas */}
+        <div style={{ display: "flex", gap: espacioColumnas, height: alturaCuerpo, marginTop: 24 }}>
+          {Array.from({ length: columnas }, (_, c) => (
+            <div
+              key={c}
+              style={{
+                display: "flex",
+                flexDirection: "column",
+                width: anchoColumna,
+                borderTop: `2px solid rgba(234,184,74,0.45)`,
+              }}
+            >
+              {picks.slice(c * filas, (c + 1) * filas).map((p, i) => (
+                <Fila key={p.categoria.id} pick={p} alto={alturaFila} primera={i === 0} letraPick={letraPick} letraCategoria={letraCategoria} />
+              ))}
+            </div>
+          ))}
+        </div>
+
+        {/* Línea de corte y pie */}
+        <div style={{ display: "flex", flexDirection: "column", height: alturaPie - 24, marginTop: "auto" }}>
+          <Perforado ancho={anchoUtil} />
+          <div
+            style={{
+              display: "flex",
+              justifyContent: "space-between",
+              alignItems: "center",
+              marginTop: "auto",
+              fontSize: 26,
+              color: C.tenue,
+            }}
+          >
+            <span>¿Y los tuyos? Arma tu boleta</span>
+            <span style={{ fontFamily: "Silkscreen", fontSize: 24, color: C.oro }}>10 dic 2026</span>
+          </div>
+        </div>
       </div>
     </div>
   );
 }
 
-function Tarjeta({
+/** Doble filete de oro con un píxel en cada esquina. Satori no estira con right/bottom: medidas explícitas. */
+function Marco({ margen, ancho, alto }: { margen: number; ancho: number; alto: number }) {
+  const px = 12;
+  const a = margen - px / 2;
+  const esquinas = [
+    { top: a, left: a },
+    { top: a, left: ancho - a - px },
+    { top: alto - a - px, left: a },
+    { top: alto - a - px, left: ancho - a - px },
+  ];
+  const filete = (m: number, borde: string) => (
+    <div
+      style={{ position: "absolute", top: m, left: m, width: ancho - 2 * m, height: alto - 2 * m, border: borde, display: "flex" }}
+    />
+  );
+  return (
+    <>
+      {filete(margen, "2px solid rgba(234,184,74,0.7)")}
+      {filete(margen + 10, "1px solid rgba(234,184,74,0.28)")}
+      {esquinas.map((pos, i) => (
+        <div key={i} style={{ position: "absolute", width: px, height: px, backgroundColor: C.oro, display: "flex", ...pos }} />
+      ))}
+    </>
+  );
+}
+
+/** Línea de corte hecha de píxeles. */
+function Perforado({ ancho }: { ancho: number }) {
+  const paso = 16;
+  return (
+    <div style={{ display: "flex", justifyContent: "space-between", width: ancho }}>
+      {Array.from({ length: Math.floor(ancho / paso) }, (_, i) => (
+        <div key={i} style={{ width: paso / 2, height: 6, backgroundColor: C.oroOscuro, display: "flex" }} />
+      ))}
+    </div>
+  );
+}
+
+function Fila({
   pick,
-  ancho,
   alto,
+  primera,
   letraPick,
   letraCategoria,
 }: {
   pick: PickLegible;
-  ancho: number;
   alto: number;
+  primera: boolean;
   letraPick: number;
   letraCategoria: number;
 }) {
-  const mismo = pick.fav && pick.bet && pick.fav.titulo === pick.bet.titulo && pick.fav.detalle === pick.bet.detalle;
-  const lineas: { iconos: string[]; texto: string }[] = mismo
-    ? [{ iconos: [CORAZON, BOLSA], texto: pick.fav!.titulo }]
-    : [
-        { iconos: [CORAZON], texto: pick.fav?.titulo ?? "—" },
-        { iconos: [BOLSA], texto: pick.bet?.titulo ?? "—" },
+  const lineas: { iconos: NombrePixel[]; texto: string }[] = mismoJuego(pick)
+    ? [{ iconos: ["corazon", "moneda"], texto: pick.fav!.titulo }]
+    : // Un pick vacío no se pinta: basta con uno de los dos (la fila centra en vertical).
+      [
+        ...(pick.fav ? [{ iconos: ["corazon"] as NombrePixel[], texto: pick.fav.titulo }] : []),
+        ...(pick.bet ? [{ iconos: ["moneda"] as NombrePixel[], texto: pick.bet.titulo }] : []),
       ];
-  const tamIcono = Math.round(letraPick * 0.95);
+  const tamIcono = Math.round(letraPick * 0.8);
+  const anchoIconos = Math.round(tamIcono * 2.4) + 20;
 
   return (
     <div
@@ -191,35 +253,28 @@ function Tarjeta({
         display: "flex",
         flexDirection: "column",
         justifyContent: "center",
-        width: ancho,
         height: alto,
-        padding: "0 22px",
-        borderRadius: 18,
-        backgroundColor: "rgba(255,255,255,0.06)",
-        border: "1px solid rgba(255,255,255,0.10)",
+        borderTop: primera ? "none" : "1px solid rgba(164,157,199,0.22)",
       }}
     >
       <div
         style={{
           display: "flex",
+          fontFamily: "Instrument Serif",
+          fontStyle: "italic",
           fontSize: letraCategoria,
-          fontWeight: 800,
-          color: ORO,
-          textTransform: "uppercase",
-          letterSpacing: 1.5,
+          color: C.oro,
+          lineHeight: 1.1,
           marginBottom: 4,
         }}
       >
         {pick.categoria.nombre}
       </div>
       {lineas.map((l, i) => (
-        <div
-          key={i}
-          style={{ display: "flex", alignItems: "center", fontSize: letraPick, fontWeight: 800, lineHeight: 1.25 }}
-        >
-          <div style={{ display: "flex", gap: 4, width: (tamIcono + 4) * l.iconos.length + 10, flexShrink: 0 }}>
-            {l.iconos.map((src, j) => (
-              <Icono key={j} src={src} tam={tamIcono} />
+        <div key={i} style={{ display: "flex", alignItems: "center", fontSize: letraPick, fontWeight: 800, lineHeight: 1.3 }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 6, width: anchoIconos, flexShrink: 0 }}>
+            {l.iconos.map((n) => (
+              <Icono key={n} nombre={n} tam={tamIcono} />
             ))}
           </div>
           <span style={{ overflow: "hidden", whiteSpace: "nowrap", textOverflow: "ellipsis" }}>{l.texto}</span>
@@ -229,7 +284,8 @@ function Tarjeta({
   );
 }
 
-function Icono({ src, tam }: { src: string; tam: number }) {
+function Icono({ nombre, tam }: { nombre: NombrePixel; tam: number }) {
+  const { src, proporcion } = ICONO[nombre];
   // eslint-disable-next-line @next/next/no-img-element, jsx-a11y/alt-text -- Satori solo entiende <img>
-  return <img src={src} width={tam} height={tam} />;
+  return <img src={src} width={Math.round(tam * proporcion)} height={tam} />;
 }

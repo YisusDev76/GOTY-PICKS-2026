@@ -15,7 +15,11 @@ Al final ves tu boleta en la app y la exportas como imagen lista para Instagram 
 1. **Eliges cuántas categorías**: las 5 principales, las 10 principales, todas (30) o manual.
 2. **Armas la boleta**: portadas grandes con el nombre debajo y dos botones por nominado (❤️ y 💰).
    Si tu favorito y tu apuesta son el mismo, toca la portada y marca los dos de una vez (borde rojo y dorado).
-   Al completar una categoría pasa sola a la siguiente en 1,5 s; si te equivocaste, alcanzas a corregir.
+   **Basta con uno de los dos**: si no conoces los juegos, puedes marcar solo 💰 (o solo ❤️) y avanzar con
+   "Siguiente". No obligamos a marcar ❤️ para no recoger favoritos inventados. Para saltar la categoría
+   completa está "Me da igual".
+   Cuando marcas los dos, pasa sola a la siguiente en 1,5 s; si te equivocaste, alcanzas a corregir.
+   Con uno solo no avanza sola, para que no se te pase el otro sin querer.
    Lo que llevas se guarda solo en tu navegador (`localStorage`), así que puedes cerrar y volver.
    En `npm run dev` cada recarga empieza de cero para probar el flujo; pon `NEXT_PUBLIC_DEV_PERSISTIR=1`
    en `.env.local` si quieres probar el guardado.
@@ -51,9 +55,11 @@ src/
   data/nominados.ts        ← Lista oficial de categorías y nominados (edítala aquí)
   lib/picks.ts             ← Tipos y codificación de la boleta en la URL
   lib/supabase.ts          ← Cliente de Supabase (solo servidor)
+  lib/pixel.ts             ← Iconos en pixel art (corazón, moneda, cursor) para la app y la imagen
   components/
     ArmarBoleta.tsx        ← Pasos 1 y 2: elegir categorías y marcar ❤️/💰 (Client Component)
-    Portada.tsx            ← Portada del juego, o tarjeta con iniciales si no hay imagen
+    IconoPixel.tsx         ← Dibuja un icono de lib/pixel.ts como SVG
+    Portada.tsx            ← Portada del juego, o monograma de oro si no hay imagen
     VistaBoleta.tsx        ← La boleta en la app
     Exportar.tsx           ← Vista previa de la imagen + compartir / descargar / link corto
   app/
@@ -108,7 +114,7 @@ Row Level Security del `schema.sql`: cualquiera puede crear y leer boletas, nadi
 
 ## Agregar portadas
 
-Por ahora cada nominado se muestra con una tarjeta de color y sus iniciales. Para poner portadas reales:
+Por ahora cada nominado se muestra con un monograma de oro (sus iniciales) sobre terciopelo. Para poner portadas reales:
 
 1. Guarda la imagen en `public/portadas/` (por ejemplo `public/portadas/gta6.jpg`, vertical 3:4 de preferencia).
 2. En `src/data/nominados.ts` agrega la ruta: `{ titulo: "Grand Theft Auto VI", portada: "/portadas/gta6.jpg" }`.
@@ -122,13 +128,47 @@ Lista anunciada el 17 de noviembre de 2026, cruzada entre
 [The Outer Haven](https://www.theouterhaven.net/the-game-awards-2026-nominees-full-list/).
 *Forefront* (VR/AR) aparece en una fuente y en la otra no: conviene confirmarlo en thegameawards.com.
 
+## Dirección visual: "Etiqueta y píxel"
+
+Una gala gamer: la elegancia de una noche de premios con alma de 8 bits, sin ponerse solemne.
+
+- **Color** (tokens en `src/app/globals.css`): terciopelo índigo `#120e2a`, oro `#eab84a` (con brillo
+  `#fbe3a1` y sombra `#a8741f`), marfil `#f4ead6` para el texto y rojo `#e8173f` para ❤️.
+  La imagen de `/api/imagen` repite estos valores a mano (Satori no lee CSS): si cambias uno, cambia ambos.
+- **Tipografía**: Instrument Serif para títulos, Inter para leer y Silkscreen **solo** para la "voz de
+  videojuego" (cursor, P1, cuenta regresiva, el "2026"). Silkscreen se ve nítida en múltiplos de 8 px.
+- **Lo memorable son los píxeles**: iconos de corazón y moneda dibujados a mano (`lib/pixel.ts`), el cursor
+  del menú y el sombreado a tramas de las portadas. Todo lo demás se queda sobrio.
+- **Utilidades propias**: `boton-oro`, `chaflan` (esquinas en diagonal, tamaño con `--corte`),
+  `marco` + `marco-dentro` (filete de oro), `perforado` (línea de corte) y `texto-oro`.
+
+Ya tienen este estilo: la portada de respaldo, la pantalla de inicio, la boleta en `/resultado` y `/b/<id>`
+y la imagen para Instagram.
+
+### Pendientes de diseño (en orden de prioridad)
+
+1. **Bloque de exportar** (`Exportar.tsx`): sigue siendo un selector tipo pastilla y cuatro botones apilados
+   con la etiqueta en mayúsculas. La vista previa de la imagen debería ser la protagonista; usar `boton-oro`.
+2. **Botones ❤️/💰 de cada nominado** (`ArmarBoleta.tsx`, `TarjetaNominado`): cambiar los emoji por
+   `IconoPixel` (también en la pista de arriba y en el indicador junto al título) y darles estados con más
+   carácter. Conservar el borde cónico rojo→oro de "los dos al mismo juego".
+3. **Encabezado del carrusel y barra de progreso**: las pastillas "← Categorías" / "Ver boleta", los
+   segmentos de progreso y el botón "Siguiente" (pasar a `boton-oro chaflan`). El título de la categoría
+   hereda la serif en mayúsculas: decidir si se queda así o pasa a minúsculas.
+4. **Estados de error**: `/b/<id>` con un id que no existe cae en el 404 por defecto de Next; falta
+   `src/app/not-found.tsx` con el estilo de la app.
+5. **Modo manual**: la lista de categorías usa checkboxes nativos.
+6. **`BarraInferior` y footer**: ya heredan los colores nuevos; solo falta revisarlos con lo demás terminado.
+
 ## Créditos
 
-- Fuentes: Archivo Black e Inter (SIL Open Font License), incluidas en `src/assets/fonts`.
-- Emojis de la imagen: [Twemoji](https://github.com/jdecked/twemoji) (CC-BY 4.0).
+- Fuentes: Instrument Serif, Silkscreen e Inter (SIL Open Font License), incluidas en `src/assets/fonts`
+  para la imagen; la app las carga con `next/font`.
+- Iconos de píxel: dibujados para este proyecto (`src/lib/pixel.ts`).
 
 ## Ideas para después
 
 - Estadísticas de la comunidad ("el 62% apuesta por GTA VI") con una vista SQL sobre `boletas`.
 - Modo resultados después del 10 de diciembre: marcar ganadores y calcular tu puntaje.
+  El puntaje cuenta solo 💰 (un ❤️ no acierta ni falla); una 💰 vacía vale 0 y no resta.
 - Portadas reales y límite de peticiones en `/api/boletas` si el tráfico crece.

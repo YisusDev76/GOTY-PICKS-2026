@@ -30,10 +30,10 @@ export default async function Resultado({ searchParams }: Props) {
 
   if (picks.length === 0) {
     return (
-      <main className="mx-auto w-full max-w-xl px-4 pt-16 text-center">
-        <h1 className="font-display text-3xl uppercase">Boleta vacía</h1>
-        <p className="mt-3 text-tenue">Este link no trae picks válidos.</p>
-        <Link href="/" className="mt-6 inline-block rounded-full bg-oro px-6 py-3 font-bold text-black">
+      <main className="mx-auto w-full max-w-xl px-4 pt-16">
+        <h1 className="font-display text-5xl leading-none">Esta boleta llegó vacía</h1>
+        <p className="mt-4 text-tenue">El link no trae picks válidos. Puede que se haya cortado al copiarlo.</p>
+        <Link href="/" className="boton-oro chaflan mt-8 inline-block px-6 py-4 [--corte:10px]">
           Armar mi boleta
         </Link>
       </main>
@@ -41,7 +41,7 @@ export default async function Resultado({ searchParams }: Props) {
   }
 
   return (
-    <main className="mx-auto w-full max-w-xl px-4 pt-8">
+    <main className="mx-auto w-full max-w-xl px-4 pt-10">
       <VistaBoleta picks={picks} nombre={nombre} />
       <Exportar codigo={codigo} nombre={nombre} backend={backendActivo()} />
     </main>

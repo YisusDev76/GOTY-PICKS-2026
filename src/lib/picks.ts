@@ -1,4 +1,4 @@
-import { CATEGORIAS, type Categoria, type Nominado } from "@/data/nominados";
+import { CATEGORIAS, EDICION, type Categoria, type Nominado } from "@/data/nominados";
 
 /**
  * Una boleta = lista de categorías elegidas, y en cada una dos picks:
@@ -55,7 +55,8 @@ export function decodificar(codigo: string | null | undefined): Pick[] {
     const fav = leer(codigo[i + 1]);
     const bet = leer(codigo[i + 2]);
     if (Number.isNaN(fav) || Number.isNaN(bet)) return [];
-    picks.push({ cat, fav, bet });
+    // Basta con uno de los dos; una categoría sin ninguno no aporta nada a la boleta.
+    if (fav !== null || bet !== null) picks.push({ cat, fav, bet });
   }
   return picks;
 }
@@ -128,4 +129,10 @@ export function tono(texto: string): number {
   let h = 0;
   for (const ch of texto) h = (h * 31 + ch.charCodeAt(0)) % 360;
   return h;
+}
+
+/** Días que faltan para la ceremonia (0 = es hoy, negativo = ya pasó). Se cuenta en hora de México. */
+export function diasParaLaGala(ahora = Date.now()): number {
+  const gala = Date.parse(`${EDICION.fechaCeremonia}T00:00:00-06:00`);
+  return Math.ceil((gala - ahora) / 86_400_000);
 }

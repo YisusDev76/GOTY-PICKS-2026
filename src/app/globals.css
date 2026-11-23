@@ -1,18 +1,27 @@
 @import "tailwindcss";
 
-/* Paleta: fondo casi negro, dorado de "premiación" y morado de acento. */
+/*
+ * "Etiqueta y píxel": noche de gala (terciopelo, oro, serif) con alma de 8 bits.
+ * Lo llamativo son los píxeles (iconos, cursor, sombreado); el resto se queda sobrio.
+ */
 @theme {
-  --color-fondo: #0b0a12;
-  --color-panel: #16141f;
-  --color-borde: #2a2738;
-  --color-oro: #f7b733;
+  /* Terciopelo índigo del escenario: se lee como color, no como "negro de app". */
+  --color-fondo: #120e2a;
+  --color-panel: #1c1740;
+  --color-borde: #322b5c;
+  --color-oro: #eab84a;
+  --color-oro-claro: #fbe3a1;
+  --color-oro-oscuro: #a8741f;
+  --color-marfil: #f4ead6;
   /* Rojo pasión (antes #ff4d7d, se veía rosado/deslavado). */
   --color-amor: #e8173f;
-  --color-tenue: #9b97ad;
+  --color-tenue: #a49dc7;
   /* "Me da igual": lavanda, se distingue del oro (completa) y del borde (pendiente). */
   --color-igual: #b4a9ff;
-  --font-display: var(--font-archivo), system-ui, sans-serif;
+  --font-display: var(--font-instrument), Georgia, serif;
   --font-sans: var(--font-inter), system-ui, sans-serif;
+  /* Solo para la "voz de videojuego": cursor, P1, cuenta regresiva. Se ve nítida en múltiplos de 8 px. */
+  --font-pixel: var(--font-silkscreen), ui-monospace, monospace;
 }
 
 html {
@@ -21,14 +30,85 @@ html {
 
 body {
   background-color: var(--color-fondo);
+  /* Un reflector cálido desde arriba y el piso del escenario más oscuro. */
   background-image:
-    radial-gradient(circle at 10% -10%, rgb(245 196 81 / 0.16), transparent 40%),
-    radial-gradient(circle at 110% 30%, rgb(139 92 246 / 0.14), transparent 45%);
+    radial-gradient(ellipse 75% 50% at 50% -10%, rgb(251 227 161 / 0.17), transparent 70%),
+    radial-gradient(ellipse 130% 55% at 50% 110%, rgb(6 4 18 / 0.85), transparent 70%);
   background-attachment: fixed;
-  color: white;
+  color: var(--color-marfil);
   font-family: var(--font-sans);
   -webkit-tap-highlight-color: transparent;
 }
+
+/* Oro tipo foil: brillo arriba, sombra abajo. */
+@utility texto-oro {
+  background-image: linear-gradient(175deg, #fbe3a1 10%, #eab84a 45%, #a8741f 80%, #e9c26a 100%);
+  background-clip: text;
+  color: transparent;
+}
+
+/*
+ * Esquinas recortadas en diagonal: chaflán de interfaz de videojuego.
+ * El tamaño del corte se ajusta con --corte.
+ */
+@utility chaflan {
+  --corte: 12px;
+  clip-path: polygon(
+    var(--corte) 0,
+    calc(100% - var(--corte)) 0,
+    100% var(--corte),
+    100% calc(100% - var(--corte)),
+    calc(100% - var(--corte)) 100%,
+    var(--corte) 100%,
+    0 calc(100% - var(--corte)),
+    0 var(--corte)
+  );
+}
+
+/* Botón principal: placa de oro con chaflán. El foco va por dentro porque clip-path recorta el outline. */
+@utility boton-oro {
+  background-image: linear-gradient(175deg, #fbe3a1, #eab84a 45%, #c48f2c);
+  color: #1d1405;
+  font-weight: 700;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.55), inset 0 -2px 0 rgb(120 80 15 / 0.45);
+  &:focus-visible {
+    outline: none;
+    box-shadow: inset 0 0 0 3px var(--color-fondo), inset 0 0 0 5px var(--color-marfil);
+  }
+  &:disabled {
+    background-image: none;
+    background-color: var(--color-panel);
+    color: var(--color-tenue);
+    box-shadow: none;
+  }
+}
+
+/*
+ * Marco de boleta: hilo de oro de 1 px con chaflán.
+ * Uso: <div class="marco chaflan"><div class="marco-dentro chaflan">…</div></div>
+ */
+@utility marco {
+  padding: 1px;
+  background-image: linear-gradient(160deg, #fbe3a1, #a8741f 40%, #6e4c17 60%, #eab84a);
+}
+@utility marco-dentro {
+  --corte: 11.6px;
+  background-color: var(--color-panel);
+  background-image: radial-gradient(ellipse 90% 40% at 50% 0%, rgb(251 227 161 / 0.08), transparent 70%);
+}
+
+/* Línea "corta aquí" hecha de píxeles de oro. */
+@utility perforado {
+  height: 4px;
+  background-image: linear-gradient(90deg, var(--color-oro-oscuro) 50%, transparent 50%);
+  background-size: 8px 4px;
+}
+
+/* Cursor de menú: parpadeo seco, como en los juegos (sin transición suave). */
+@keyframes parpadeo {
+  50% { opacity: 0; }
+}
+.parpadeo { animation: parpadeo 1.1s steps(1) infinite; }
 
 /* Carrusel: la categoría entra desde el lado hacia el que avanzas. */
 @keyframes entrar-der {
@@ -42,5 +122,5 @@ body {
 .entrar-der { animation: entrar-der 0.22s ease-out; }
 .entrar-izq { animation: entrar-izq 0.22s ease-out; }
 @media (prefers-reduced-motion: reduce) {
-  .entrar-der, .entrar-izq { animation: none; }
+  .entrar-der, .entrar-izq, .parpadeo { animation: none; }
 }
