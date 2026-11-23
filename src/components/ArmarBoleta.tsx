@@ -118,13 +118,14 @@ export function ArmarBoleta({
   // La posición se acota aquí: si cambiaste de modo, puede haber quedado fuera de rango.
   const pos = Math.max(0, Math.min(estado.actual, ultima));
 
-  const estaCompleta = (cat: number) =>
-    igual.has(cat) || (estado.picks[cat]?.fav != null && estado.picks[cat]?.bet != null);
+  /** Con al menos un pick. Basta con 💰 (o solo ❤️): quien no conoce los juegos puede apostar igual. */
+  const tieneAlguno = (cat: number) => estado.picks[cat]?.fav != null || estado.picks[cat]?.bet != null;
+  const tieneAmbos = (cat: number) => estado.picks[cat]?.fav != null && estado.picks[cat]?.bet != null;
+  /** Respondida: con algún pick o con "Me da igual". Es lo que deja avanzar. */
+  const estaCompleta = (cat: number) => igual.has(cat) || tieneAlguno(cat);
   const completas = indices.filter(estaCompleta).length;
-  /** Las que salen en la boleta: con ❤️ y 💰, y sin "Me da igual". */
-  const listas = indices.filter(
-    (i) => !igual.has(i) && estado.picks[i]?.fav != null && estado.picks[i]?.bet != null,
-  );
+  /** Las que salen en la boleta: con algún pick y sin "Me da igual". */
+  const listas = indices.filter((i) => !igual.has(i) && tieneAlguno(i));
 
   const actualizar = (cambio: Partial<Estado>) => setEstado((e) => ({ ...e, ...cambio }));
 
@@ -155,6 +156,7 @@ export function ArmarBoleta({
       picks: { ...e.picks, [cat]: nuevo },
       igual: e.igual.filter((x) => x !== cat),
     }));
+    // Solo avanza sola con los dos: con uno, avanzar es decisión tuya (y no se te olvida el otro).
     if (nuevo.fav != null && nuevo.bet != null) avanzarLuego(PAUSA_AVANCE);
     else cancelarAvance();
   };
@@ -327,8 +329,7 @@ export function ArmarBoleta({
   const sel = estado.picks[cat] ?? { fav: null, bet: null };
   const esIgual = igual.has(cat);
   const lista = estaCompleta(cat);
-  const falta =
-    sel.fav == null && sel.bet == null ? "Elige ❤️ y 💰" : sel.fav == null ? "Falta ❤️" : "Falta 💰";
+  const falta = "Elige ❤️ o 💰";
 
   return (
     <main className="mx-auto w-full max-w-3xl px-4 pt-6">
@@ -367,7 +368,7 @@ export function ArmarBoleta({
           <span
             key={i}
             className={`h-1.5 flex-1 rounded-full ${
-              igual.has(i) ? "bg-igual" : estaCompleta(i) ? "bg-oro" : "bg-borde"
+              igual.has(i) ? "bg-igual" : tieneAmbos(i) ? "bg-oro" : tieneAlguno(i) ? "bg-oro/50" : "bg-borde"
             } ${n === pos ? "outline outline-1 outline-offset-1 outline-white/70" : ""}`}
           />
         ))}
@@ -394,7 +395,8 @@ export function ArmarBoleta({
         </div>
         <p className="mt-2 text-sm text-tenue">
           Toca <span className="text-amor">❤️</span> si quieres que gane y <span className="text-oro">💰</span> si
-          apostarías por él. Toca la portada para marcar los dos.
+          apostarías por él. Toca la portada para marcar los dos. ¿No los conoces? Con tu{" "}
+          <span className="text-oro">💰</span> basta.
         </p>
 
         {esIgual && (
@@ -442,7 +444,7 @@ export function ArmarBoleta({
           >
             🤷 Me da igual{esIgual ? " ✓" : ""}
           </button>
-          {/* No se avanza con la categoría a medias: el botón dice qué falta. */}
+          {/* Sin ningún pick no se avanza (para saltarla está "Me da igual"); con uno basta. */}
           {pos < ultima ? (
             <button
               type="button"

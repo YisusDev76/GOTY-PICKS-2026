@@ -15,7 +15,11 @@ Al final ves tu boleta en la app y la exportas como imagen lista para Instagram 
 1. **Eliges cuántas categorías**: las 5 principales, las 10 principales, todas (30) o manual.
 2. **Armas la boleta**: portadas grandes con el nombre debajo y dos botones por nominado (❤️ y 💰).
    Si tu favorito y tu apuesta son el mismo, toca la portada y marca los dos de una vez (borde rojo y dorado).
-   Al completar una categoría pasa sola a la siguiente en 1,5 s; si te equivocaste, alcanzas a corregir.
+   **Basta con uno de los dos**: si no conoces los juegos, puedes marcar solo 💰 (o solo ❤️) y avanzar con
+   "Siguiente". No obligamos a marcar ❤️ para no recoger favoritos inventados. Para saltar la categoría
+   completa está "Me da igual".
+   Cuando marcas los dos, pasa sola a la siguiente en 1,5 s; si te equivocaste, alcanzas a corregir.
+   Con uno solo no avanza sola, para que no se te pase el otro sin querer.
    Lo que llevas se guarda solo en tu navegador (`localStorage`), así que puedes cerrar y volver.
    En `npm run dev` cada recarga empieza de cero para probar el flujo; pon `NEXT_PUBLIC_DEV_PERSISTIR=1`
    en `.env.local` si quieres probar el guardado.
@@ -166,4 +170,5 @@ y la imagen para Instagram.
 
 - Estadísticas de la comunidad ("el 62% apuesta por GTA VI") con una vista SQL sobre `boletas`.
 - Modo resultados después del 10 de diciembre: marcar ganadores y calcular tu puntaje.
+  El puntaje cuenta solo 💰 (un ❤️ no acierta ni falla); una 💰 vacía vale 0 y no resta.
 - Portadas reales y límite de peticiones en `/api/boletas` si el tráfico crece.

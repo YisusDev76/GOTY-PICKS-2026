@@ -239,9 +239,10 @@ function Fila({
 }) {
   const lineas: { iconos: NombrePixel[]; texto: string }[] = mismoJuego(pick)
     ? [{ iconos: ["corazon", "moneda"], texto: pick.fav!.titulo }]
-    : [
-        { iconos: ["corazon"], texto: pick.fav?.titulo ?? "—" },
-        { iconos: ["moneda"], texto: pick.bet?.titulo ?? "—" },
+    : // Un pick vacío no se pinta: basta con uno de los dos (la fila centra en vertical).
+      [
+        ...(pick.fav ? [{ iconos: ["corazon"] as NombrePixel[], texto: pick.fav.titulo }] : []),
+        ...(pick.bet ? [{ iconos: ["moneda"] as NombrePixel[], texto: pick.bet.titulo }] : []),
       ];
   const tamIcono = Math.round(letraPick * 0.8);
   const anchoIconos = Math.round(tamIcono * 2.4) + 20;

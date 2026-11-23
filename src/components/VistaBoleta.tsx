@@ -19,6 +19,8 @@ function resumen(coinciden: number, total: number): string {
  */
 export function VistaBoleta({ picks, nombre, folio }: { picks: Pick[]; nombre: string; folio?: string }) {
   const filas = legible(picks);
+  // El resumen solo compara donde hay ❤️ y 💰: con uno solo (p. ej. "solo apuesto") no hay acuerdo ni desacuerdo.
+  const conAmbos = filas.filter((f) => f.fav != null && f.bet != null).length;
   const coinciden = filas.filter((f) => mismoJuego(f.fav, f.bet)).length;
 
   return (
@@ -58,8 +60,9 @@ export function VistaBoleta({ picks, nombre, folio }: { picks: Pick[]; nombre: s
                 </p>
               ) : (
                 <>
-                  <Linea icono="corazon" titulo="Quiero que gane" nominado={fav} />
-                  <Linea icono="moneda" titulo="Apostaría" nominado={bet} />
+                  {/* Un pick vacío no se muestra: basta con uno de los dos. */}
+                  {fav && <Linea icono="corazon" titulo="Quiero que gane" nominado={fav} />}
+                  {bet && <Linea icono="moneda" titulo="Apostaría" nominado={bet} />}
                 </>
               )}
             </li>
@@ -68,7 +71,9 @@ export function VistaBoleta({ picks, nombre, folio }: { picks: Pick[]; nombre: s
 
         <div aria-hidden className="perforado -mx-5 mt-2 sm:-mx-8" />
         <div className="mt-4 flex items-end justify-between gap-4">
-          <p className="max-w-[30ch] text-sm leading-snug text-tenue">{resumen(coinciden, filas.length)}</p>
+          <p className="max-w-[30ch] text-sm leading-snug text-tenue">
+            {conAmbos > 0 && resumen(coinciden, conAmbos)}
+          </p>
           {folio && <p className="shrink-0 font-pixel text-base text-oro/80">#{folio}</p>}
         </div>
       </div>
@@ -83,12 +88,12 @@ function Linea({
 }: {
   icono: "corazon" | "moneda";
   titulo: string;
-  nominado: Nominado | null;
+  nominado: Nominado;
 }) {
   return (
     <p className="mt-1.5 flex items-center gap-2 text-lg leading-snug">
       <IconoPixel nombre={icono} titulo={titulo} />
-      <span className={nominado ? "font-semibold" : "text-tenue"}>{nominado?.titulo ?? "Sin elegir"}</span>
+      <span className="font-semibold">{nominado.titulo}</span>
     </p>
   );
 }

@@ -55,7 +55,8 @@ export function decodificar(codigo: string | null | undefined): Pick[] {
     const fav = leer(codigo[i + 1]);
     const bet = leer(codigo[i + 2]);
     if (Number.isNaN(fav) || Number.isNaN(bet)) return [];
-    picks.push({ cat, fav, bet });
+    // Basta con uno de los dos; una categoría sin ninguno no aporta nada a la boleta.
+    if (fav !== null || bet !== null) picks.push({ cat, fav, bet });
   }
   return picks;
 }
