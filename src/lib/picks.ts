@@ -1,4 +1,4 @@
-import { CATEGORIAS, EDICION, type Categoria, type Nominado } from "@/data/nominados";
+import { CATEGORIAS, categoriasPrincipales, EDICION, type Categoria, type Nominado } from "@/data/nominados";
 
 /**
  * Una boleta = lista de categorías elegidas, y en cada una dos picks:
@@ -88,6 +88,15 @@ export function legible(picks: Pick[]): PickLegible[] {
       bet: p.bet === null ? null : categoria.nominados[p.bet],
     };
   });
+}
+
+/**
+ * Solo los picks de las `cuantas` categorías principales, en el orden de la boleta.
+ * Sirve para sacar una imagen más limpia sin tocar la boleta completa.
+ */
+export function recortarPrincipales(picks: Pick[], cuantas: number): Pick[] {
+  const principales = new Set(categoriasPrincipales(cuantas).map((c) => CATEGORIAS.indexOf(c)));
+  return picks.filter((p) => principales.has(p.cat));
 }
 
 /** URL relativa de la página de resultado para una boleta. */
