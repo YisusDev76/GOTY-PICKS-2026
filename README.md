@@ -26,7 +26,9 @@ Al final ves tu boleta en la app y la exportas como imagen lista para Instagram 
 3. **Ves tu resultado** en `/resultado?p=...`. Ese link ya contiene tus picks, así que funciona
    aunque no haya base de datos.
 4. **Exportas la imagen**: "Compartir imagen" abre el menú nativo del celular (Instagram, WhatsApp...)
-   y "Descargar PNG" la baja.
+   y "Descargar PNG" la baja. Si tu boleta tiene más de 12 categorías, puedes sacar la imagen solo con
+   **las 5 o las 10 principales** (viene en 10, que se lee mejor en Instagram) o completa. Es solo un recorte
+   de la imagen: la boleta, el link y "Editar mis picks" siguen con todas.
 5. **Link corto (opcional, usa Supabase)**: guarda tu boleta y te da un link `/b/abc123xy`.
    Al pegarlo en WhatsApp o X sale la imagen como vista previa.
 

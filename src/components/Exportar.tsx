@@ -2,8 +2,27 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { FORMATOS, urlImagen, type Formato } from "@/lib/picks";
+import { codificar, decodificar, FORMATOS, recortarPrincipales, urlImagen, type Formato, type Pick } from "@/lib/picks";
 import { IconoPixel } from "./IconoPixel";
+
+type Alcance = "top5" | "top10" | "todas";
+/** Con más categorías que esto, la imagen completa queda apretada: ofrecemos recortarla. */
+const MAX_SIN_RECORTE = 12;
+
+/**
+ * Qué puede entrar en la imagen. Solo hay opciones si la boleta es grande; se omiten las
+ * vacías y "Las 10" si no suma nada sobre "Las 5" (p. ej. una manual con pocas principales).
+ */
+function alcances(picks: Pick[]): { id: Alcance; nombre: string; picks: Pick[] }[] {
+  if (picks.length <= MAX_SIN_RECORTE) return [];
+  const top5 = recortarPrincipales(picks, 5);
+  const top10 = recortarPrincipales(picks, 10);
+  const opciones = [
+    { id: "top5" as const, nombre: "Las 5", picks: top5 },
+    { id: "top10" as const, nombre: "Las 10", picks: top10 },
+  ].filter((o) => o.picks.length > 0 && !(o.id === "top10" && top10.length === top5.length));
+  return opciones.length ? [...opciones, { id: "todas", nombre: "Todas", picks }] : [];
+}
 
 /**
  * Vista previa de la imagen + botones para descargarla, compartirla y
@@ -27,8 +46,18 @@ export function Exportar({
   const [idCorto, setIdCorto] = useState<string | null>(idGuardado ?? null);
   const linkCorto = (id: string) => `${window.location.origin}/b/${id}`;
 
-  const src = urlImagen(codigo, nombre, formato);
-  const archivo = `goty-picks-2026-${formato}.png`;
+  // La imagen puede llevar solo las principales; la boleta, el link y "Editar" siguen completos.
+  const picks = decodificar(codigo);
+  const opciones = alcances(picks);
+  // Por defecto "Las 10" (o la mayor que exista): se lee mejor en Instagram.
+  const [alcance, setAlcance] = useState<Alcance>(
+    opciones.find((o) => o.id === "top10")?.id ?? opciones.findLast((o) => o.id !== "todas")?.id ?? "todas",
+  );
+  const elegido = opciones.find((o) => o.id === alcance);
+  const recorte = elegido && elegido.id !== "todas" ? elegido.picks : null;
+
+  const src = urlImagen(recorte ? codificar(recorte) : codigo, nombre, formato);
+  const archivo = `goty-picks-2026-${formato}${recorte ? `-${alcance}` : ""}.png`;
 
   async function obtenerArchivo(): Promise<File> {
     const res = await fetch(src);
@@ -108,39 +137,38 @@ export function Exportar({
         Llévatela a Instagram
       </h2>
 
-      {/* Dos placas de formato: la elegida lleva el hilo de oro y el cursor de menú. */}
+      {/* Placas de formato: la elegida lleva el hilo de oro y el cursor de menú. */}
       <div role="group" aria-label="Formato de la imagen" className="mt-4 grid grid-cols-2 gap-3">
-        {(Object.keys(FORMATOS) as Formato[]).map((f) => {
-          const activo = formato === f;
-          return (
-            <button
-              key={f}
-              type="button"
-              aria-pressed={activo}
-              onClick={() => setFormato(f)}
-              className={`group chaflan p-px text-left [--corte:10px] focus-visible:outline-none ${
-                activo ? "marco" : "bg-borde"
-              }`}
-            >
-              <span
-                className={`chaflan grid grid-cols-[1rem_1fr] items-center gap-x-2 px-3 py-3 [--corte:9.6px] group-focus-visible:shadow-[inset_0_0_0_2px_var(--color-marfil)] ${
-                  activo ? "marco-dentro" : "bg-panel"
-                }`}
-              >
-                <span className="row-span-2 flex justify-center text-base">
-                  {activo && <IconoPixel nombre="cursor" className="parpadeo" />}
-                </span>
-                <span className={`font-display text-2xl leading-tight ${activo ? "" : "text-marfil/70"}`}>
-                  {FORMATOS[f].nombre}
-                </span>
-                <span className={`font-pixel text-base ${activo ? "text-oro" : "text-tenue/70"}`}>
-                  {FORMATOS[f].proporcion}
-                </span>
-              </span>
-            </button>
-          );
-        })}
+        {(Object.keys(FORMATOS) as Formato[]).map((f) => (
+          <Placa
+            key={f}
+            activo={formato === f}
+            onClick={() => setFormato(f)}
+            nombre={FORMATOS[f].nombre}
+            dato={FORMATOS[f].proporcion}
+          />
+        ))}
       </div>
+
+      {opciones.length > 0 && (
+        <>
+          <p id="titulo-alcance" className="mt-5 text-sm text-tenue">
+            ¿Qué entra en la imagen?
+          </p>
+          <div role="group" aria-labelledby="titulo-alcance" className="mt-2 grid grid-cols-3 gap-2">
+            {opciones.map((o) => (
+              <Placa
+                key={o.id}
+                activo={alcance === o.id}
+                onClick={() => setAlcance(o.id)}
+                nombre={o.nombre}
+                dato={String(o.picks.length)}
+                chica
+              />
+            ))}
+          </div>
+        </>
+      )}
 
       {/* La protagonista: la imagen tal cual saldrá, en el mismo marco que la boleta. */}
       <div className="marco chaflan mx-auto mt-5 w-full max-w-md [--corte:16px]">
@@ -159,6 +187,11 @@ export function Exportar({
           />
         </div>
       </div>
+      {recorte && (
+        <p className="mt-2 text-center text-sm text-tenue">
+          Tu boleta completa ({picks.length}) sigue en el link y aquí arriba.
+        </p>
+      )}
 
       <div className="mt-5 grid grid-cols-2 gap-3">
         <button
@@ -219,6 +252,48 @@ function BotonMarco({
     >
       <span className="marco-dentro chaflan flex h-full items-center justify-center px-4 py-4 font-semibold [--corte:9.6px] group-focus-visible:shadow-[inset_0_0_0_2px_var(--color-marfil)]">
         {children}
+      </span>
+    </button>
+  );
+}
+
+/** Opción elegible en forma de placa: hilo de oro, cursor de menú y un dato en letra de píxel. */
+function Placa({
+  activo,
+  onClick,
+  nombre,
+  dato,
+  chica = false,
+}: {
+  activo: boolean;
+  onClick: () => void;
+  nombre: string;
+  dato: string;
+  chica?: boolean;
+}) {
+  return (
+    <button
+      type="button"
+      aria-pressed={activo}
+      onClick={onClick}
+      className={`group chaflan p-px text-left [--corte:10px] focus-visible:outline-none ${activo ? "marco" : "bg-borde"}`}
+    >
+      <span
+        className={`chaflan grid h-full grid-cols-[1rem_1fr] items-center gap-x-2 py-3 [--corte:9.6px] group-focus-visible:shadow-[inset_0_0_0_2px_var(--color-marfil)] ${
+          chica ? "px-2" : "px-3"
+        } ${activo ? "marco-dentro" : "bg-panel"}`}
+      >
+        <span className="row-span-2 flex justify-center text-base">
+          {activo && <IconoPixel nombre="cursor" className="parpadeo" />}
+        </span>
+        <span
+          className={`whitespace-nowrap font-display leading-tight ${chica ? "text-xl" : "text-2xl"} ${
+            activo ? "" : "text-marfil/70"
+          }`}
+        >
+          {nombre}
+        </span>
+        <span className={`font-pixel text-base ${activo ? "text-oro" : "text-tenue/70"}`}>{dato}</span>
       </span>
     </button>
   );
