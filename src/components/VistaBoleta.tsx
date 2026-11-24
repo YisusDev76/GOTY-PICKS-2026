@@ -27,15 +27,10 @@ export function VistaBoleta({ picks, nombre, folio }: { picks: Pick[]; nombre: s
     <section className="marco chaflan [--corte:16px]">
       <div className="marco-dentro chaflan px-5 pb-5 pt-6 [--corte:15.6px] sm:px-8">
         <p className="font-pixel text-base text-oro">GOTY Picks 2026</p>
-        <h1 className="mt-2 font-display text-5xl leading-[0.95] tracking-tight text-balance sm:text-6xl">
-          {nombre ? (
-            <>
-              <span className="block text-2xl italic text-tenue sm:text-3xl">Los picks de</span>
-              {nombre}
-            </>
-          ) : (
-            "Mis picks"
-          )}
+        {/* El nombre en oro foil: es el "homenajeado" de la boleta. */}
+        <h1 className="mt-2 font-display text-4xl leading-[0.95] tracking-tight text-balance sm:text-5xl">
+          {nombre && <span className="block text-xl italic text-tenue sm:text-2xl">Los picks de</span>}
+          <span className="texto-oro block pb-1">{nombre || "Mis picks"}</span>
         </h1>
         <p className="mt-4 flex flex-wrap gap-x-5 gap-y-1 text-sm text-tenue">
           <span className="flex items-center gap-2">

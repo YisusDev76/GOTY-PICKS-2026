@@ -3,6 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { FORMATOS, urlImagen, type Formato } from "@/lib/picks";
+import { IconoPixel } from "./IconoPixel";
 
 /**
  * Vista previa de la imagen + botones para descargarla, compartirla y
@@ -102,87 +103,123 @@ export function Exportar({
   const { ancho, alto } = FORMATOS[formato];
 
   return (
-    <section className="mt-10">
-      <h2 className="text-sm font-bold uppercase tracking-widest text-oro">Llévatela a Instagram</h2>
+    <section className="mt-10" aria-labelledby="titulo-exportar">
+      <h2 id="titulo-exportar" className="font-display text-3xl">
+        Llévatela a Instagram
+      </h2>
 
-      <div role="radiogroup" aria-label="Formato" className="mt-3 grid grid-cols-2 gap-2 rounded-full bg-panel p-1">
-        {(Object.keys(FORMATOS) as Formato[]).map((f) => (
-          <button
-            key={f}
-            type="button"
-            role="radio"
-            aria-checked={formato === f}
-            onClick={() => setFormato(f)}
-            className={`rounded-full px-4 py-2 text-sm font-semibold ${
-              formato === f ? "bg-white text-black" : "text-tenue"
-            }`}
-          >
-            {FORMATOS[f].etiqueta}
-          </button>
-        ))}
+      {/* Dos placas de formato: la elegida lleva el hilo de oro y el cursor de menú. */}
+      <div role="group" aria-label="Formato de la imagen" className="mt-4 grid grid-cols-2 gap-3">
+        {(Object.keys(FORMATOS) as Formato[]).map((f) => {
+          const activo = formato === f;
+          return (
+            <button
+              key={f}
+              type="button"
+              aria-pressed={activo}
+              onClick={() => setFormato(f)}
+              className={`group chaflan p-px text-left [--corte:10px] focus-visible:outline-none ${
+                activo ? "marco" : "bg-borde"
+              }`}
+            >
+              <span
+                className={`chaflan grid grid-cols-[1rem_1fr] items-center gap-x-2 px-3 py-3 [--corte:9.6px] group-focus-visible:shadow-[inset_0_0_0_2px_var(--color-marfil)] ${
+                  activo ? "marco-dentro" : "bg-panel"
+                }`}
+              >
+                <span className="row-span-2 flex justify-center text-base">
+                  {activo && <IconoPixel nombre="cursor" className="parpadeo" />}
+                </span>
+                <span className={`font-display text-2xl leading-tight ${activo ? "" : "text-marfil/70"}`}>
+                  {FORMATOS[f].nombre}
+                </span>
+                <span className={`font-pixel text-base ${activo ? "text-oro" : "text-tenue/70"}`}>
+                  {FORMATOS[f].proporcion}
+                </span>
+              </span>
+            </button>
+          );
+        })}
       </div>
 
-      {/* eslint-disable-next-line @next/next/no-img-element -- la imagen la genera nuestra propia API */}
-      <img
-        key={src}
-        src={src}
-        width={ancho}
-        height={alto}
-        alt="Vista previa de tu boleta"
-        className="mx-auto mt-4 h-auto w-full max-w-sm rounded-2xl border border-borde bg-panel"
-      />
+      {/* La protagonista: la imagen tal cual saldrá, en el mismo marco que la boleta. */}
+      <div className="marco chaflan mx-auto mt-5 w-full max-w-md [--corte:16px]">
+        <div className="marco-dentro chaflan relative [--corte:15.6px]">
+          <p aria-hidden className="absolute inset-0 flex items-center justify-center font-pixel text-base text-tenue">
+            Cargando...
+          </p>
+          {/* eslint-disable-next-line @next/next/no-img-element -- la imagen la genera nuestra propia API */}
+          <img
+            key={src}
+            src={src}
+            width={ancho}
+            height={alto}
+            alt={`Vista previa de tu boleta (${FORMATOS[formato].nombre} ${FORMATOS[formato].proporcion})`}
+            className="relative block h-auto w-full"
+          />
+        </div>
+      </div>
 
-      <div className="mt-4 grid gap-3">
+      <div className="mt-5 grid grid-cols-2 gap-3">
         <button
           type="button"
           onClick={compartir}
           disabled={ocupado}
-          className="rounded-full bg-oro px-6 py-4 font-bold text-black disabled:opacity-50"
+          className="boton-oro chaflan col-span-2 px-6 py-4 [--corte:10px]"
         >
           Compartir imagen
         </button>
-        <button
-          type="button"
-          onClick={descargar}
-          disabled={ocupado}
-          className="rounded-full border border-borde px-6 py-4 font-semibold disabled:opacity-50"
-        >
+        <BotonMarco onClick={descargar} disabled={ocupado} className={backend ? "" : "col-span-2"}>
           Descargar PNG
-        </button>
-
+        </BotonMarco>
         {backend &&
           (idCorto ? (
-            <button
-              type="button"
-              onClick={() => copiar(linkCorto(idCorto))}
-              className="rounded-full border border-borde px-6 py-4 font-semibold"
-            >
-              🔗 Copiar link: /b/{idCorto}
-            </button>
+            <BotonMarco onClick={() => copiar(linkCorto(idCorto))}>Copiar link</BotonMarco>
           ) : (
-            <button
-              type="button"
-              onClick={crearLink}
-              disabled={ocupado}
-              className="rounded-full border border-borde px-6 py-4 font-semibold disabled:opacity-50"
-            >
-              🔗 Crear link para compartir
-            </button>
+            <BotonMarco onClick={crearLink} disabled={ocupado}>
+              Crear link
+            </BotonMarco>
           ))}
-
-        <Link
-          href={`/?${new URLSearchParams(nombre ? { p: codigo, n: nombre } : { p: codigo })}`}
-          className="py-2 text-center text-sm text-tenue underline underline-offset-4"
-        >
-          Editar mis picks
-        </Link>
       </div>
+
+      {backend && (
+        <div className="mt-3 flex items-baseline justify-between gap-4">
+          <p className="text-sm leading-snug text-tenue">Cualquiera con el link puede ver tu boleta.</p>
+          {idCorto && <p className="shrink-0 font-pixel text-base text-oro/80">/b/{idCorto}</p>}
+        </div>
+      )}
 
       {aviso && (
         <p role="status" className="mt-3 break-all text-center text-sm text-tenue">
           {aviso}
         </p>
       )}
+
+      <Link
+        href={`/?${new URLSearchParams(nombre ? { p: codigo, n: nombre } : { p: codigo })}`}
+        className="mt-4 block py-2 text-center text-sm text-tenue underline underline-offset-4"
+      >
+        Editar mis picks
+      </Link>
     </section>
+  );
+}
+
+/** Botón secundario: hilo de oro con chaflán. El foco va por dentro porque clip-path recorta el outline. */
+function BotonMarco({
+  className = "",
+  children,
+  ...props
+}: Omit<React.ButtonHTMLAttributes<HTMLButtonElement>, "type">) {
+  return (
+    <button
+      type="button"
+      {...props}
+      className={`group marco chaflan [--corte:10px] focus-visible:outline-none disabled:opacity-50 ${className}`}
+    >
+      <span className="marco-dentro chaflan flex h-full items-center justify-center px-4 py-4 font-semibold [--corte:9.6px] group-focus-visible:shadow-[inset_0_0_0_2px_var(--color-marfil)]">
+        {children}
+      </span>
+    </button>
   );
 }

@@ -24,6 +24,7 @@ const fuentes = Promise.all(
 const C = {
   fondo: "#120e2a",
   oro: "#eab84a",
+  oroClaro: "#fbe3a1",
   oroOscuro: "#a8741f",
   marfil: "#f4ead6",
   tenue: "#a49dc7",
@@ -89,7 +90,7 @@ function Boleta({
   const margenMarco = 30;
   const padding = 78;
   const anchoUtil = ancho - padding * 2;
-  const alturaEncabezado = (historia ? 400 : 330) - (nombre ? 0 : 60);
+  const alturaEncabezado = (historia ? 335 : 295) - (nombre ? 0 : 60);
   const alturaPie = 96;
   const columnas = picks.length > 8 ? 2 : 1;
   const filas = Math.ceil(picks.length / columnas);
@@ -103,7 +104,13 @@ function Boleta({
   const letraCategoria = Math.round(Math.max(20, letraPick * 0.9));
 
   // El nombre va en una sola línea: se achica si es largo (la serif mide ~0,45 em por letra).
-  const tamNombre = Math.min(historia ? 150 : 128, Math.floor(anchoUtil / (Math.max(nombre.length, 6) * 0.45)));
+  const tamNombre = Math.min(historia ? 120 : 100, Math.floor(anchoUtil / (Math.max(nombre.length, 6) * 0.45)));
+  // Oro foil (mismo degradado que `texto-oro` en globals.css).
+  const oroFoil = {
+    backgroundImage: `linear-gradient(175deg, ${C.oroClaro} 10%, ${C.oro} 45%, ${C.oroOscuro} 80%, #e9c26a 100%)`,
+    backgroundClip: "text",
+    color: "transparent",
+  } as const;
 
   return (
     <div
@@ -128,12 +135,12 @@ function Boleta({
               <div style={{ display: "flex", fontFamily: "Instrument Serif", fontStyle: "italic", fontSize: 54, color: C.tenue, lineHeight: 1 }}>
                 Los picks de
               </div>
-              <div style={{ display: "flex", fontFamily: "Instrument Serif", fontSize: tamNombre, lineHeight: 1, letterSpacing: -2 }}>
+              <div style={{ display: "flex", fontFamily: "Instrument Serif", fontSize: tamNombre, lineHeight: 1.1, letterSpacing: -2, ...oroFoil }}>
                 {nombre}
               </div>
             </div>
           ) : (
-            <div style={{ display: "flex", fontFamily: "Instrument Serif", fontSize: historia ? 150 : 128, lineHeight: 1, marginTop: 22, letterSpacing: -2 }}>
+            <div style={{ display: "flex", fontFamily: "Instrument Serif", fontSize: historia ? 120 : 100, lineHeight: 1.1, marginTop: 22, letterSpacing: -2, ...oroFoil }}>
               Mis picks
             </div>
           )}

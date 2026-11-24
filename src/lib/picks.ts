@@ -100,9 +100,9 @@ export function urlResultado(boleta: Boleta): string {
 
 export type Formato = "post" | "historia";
 
-export const FORMATOS: Record<Formato, { ancho: number; alto: number; etiqueta: string }> = {
-  post: { ancho: 1080, alto: 1350, etiqueta: "Post 4:5" },
-  historia: { ancho: 1080, alto: 1920, etiqueta: "Historia 9:16" },
+export const FORMATOS: Record<Formato, { ancho: number; alto: number; nombre: string; proporcion: string }> = {
+  post: { ancho: 1080, alto: 1350, nombre: "Post", proporcion: "4:5" },
+  historia: { ancho: 1080, alto: 1920, nombre: "Historia", proporcion: "9:16" },
 };
 
 export function urlImagen(codigo: string, nombre: string, formato: Formato): string {
