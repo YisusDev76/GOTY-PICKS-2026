@@ -142,29 +142,26 @@ Una gala gamer: la elegancia de una noche de premios con alma de 8 bits, sin pon
 - **Utilidades propias**: `boton-oro`, `chaflan` (esquinas en diagonal, tamaño con `--corte`),
   `marco` + `marco-dentro` (filete de oro), `perforado` (línea de corte) y `texto-oro`.
 
-Ya tienen este estilo: la portada de respaldo, la pantalla de inicio, la boleta en `/resultado` y `/b/<id>`
-y la imagen para Instagram.
+Ya tienen este estilo: la portada de respaldo, la pantalla de inicio, la boleta en `/resultado` y `/b/<id>`,
+el bloque de exportar (vista previa en marco de oro, placas de formato con cursor) y la imagen para Instagram.
 
 ### Pendientes de diseño (en orden de prioridad)
 
-1. **Bloque de exportar** (`Exportar.tsx`): sigue siendo un selector tipo pastilla y cuatro botones apilados
-   con la etiqueta en mayúsculas. La vista previa de la imagen debería ser la protagonista; usar `boton-oro`.
-2. **Botones ❤️/💰 de cada nominado** (`ArmarBoleta.tsx`, `TarjetaNominado`): cambiar los emoji por
+1. **Botones ❤️/💰 de cada nominado** (`ArmarBoleta.tsx`, `TarjetaNominado`): cambiar los emoji por
    `IconoPixel` (también en la pista de arriba y en el indicador junto al título) y darles estados con más
    carácter. Conservar el borde cónico rojo→oro de "los dos al mismo juego".
-3. **Encabezado del carrusel y barra de progreso**: las pastillas "← Categorías" / "Ver boleta", los
+2. **Encabezado del carrusel y barra de progreso**: las pastillas "← Categorías" / "Ver boleta", los
    segmentos de progreso y el botón "Siguiente" (pasar a `boton-oro chaflan`). El título de la categoría
    hereda la serif en mayúsculas: decidir si se queda así o pasa a minúsculas.
-4. **Estados de error**: `/b/<id>` con un id que no existe cae en el 404 por defecto de Next; falta
+3. **Estados de error**: `/b/<id>` con un id que no existe cae en el 404 por defecto de Next; falta
    `src/app/not-found.tsx` con el estilo de la app.
-5. **Modo manual**: la lista de categorías usa checkboxes nativos.
-6. **Contenedor de `BarraInferior` y footer** (lo de adentro de la barra es el punto 3):
+4. **Modo manual**: la lista de categorías usa checkboxes nativos.
+5. **Contenedor de `BarraInferior` y footer** (lo de adentro de la barra es el punto 2):
    - La barra usa `bg-fondo/95 backdrop-blur`, el efecto vidrio que queremos evitar. Pasarla a terciopelo
      sólido con `perforado` arriba en vez del `border-t`, para que se lea como el talón de la boleta.
    - Footer: agregar un link discreto a GitHub en la misma línea del aviso ("hecho por YisusDev76 · código").
    - Imagen exportada (`api/imagen/route.tsx`): sumar la URL del sitio junto a "GOTY Picks 2026"; hoy quien
      ve una historia no tiene cómo llegar a la app.
-   - Junto a "Crear link" (`Exportar.tsx`): una línea que avise que cualquiera con el link puede ver la boleta.
 
 ## Créditos
 
