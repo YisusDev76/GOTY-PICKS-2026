@@ -195,8 +195,16 @@ de quién atinó más. Hay **fecha límite real**: el registro tiene que estar p
 4. **Puntaje y ranking**: una vista SQL que compara cada 💰 con `ganadores` (1 punto por acierto;
    ❤️ no suma ni resta; 💰 vacía = 0). Para desempatar, ❤️ acertados y después quién guardó primero.
    Página `/ranking` y, en la boleta de cada quien, sus aciertos marcados.
-5. **Protecciones**: límite de peticiones en `/api/boletas` y en el guardado, y no exponer nunca la llave
-   `service_role` en el navegador.
+5. **Protecciones contra spam y bots** (antes de publicar en grupos abiertos). Lo que ya hay: el navegador
+   nunca habla con Supabase (solo `/api/boletas`), la llave `service_role`/secret no está en ningún lado,
+   Vercel trae protección DDoS en todos los planes y ni Vercel Hobby ni Supabase Free cobran por exceso
+   (en el peor caso se frenan, no llega factura). Pendiente, en este orden:
+   - **Revisar `Origin`** en `/api/boletas` y rechazar lo que no venga del dominio de la app. Frena el uso
+     casual desde otras páginas, no a un script (puede inventar el header): es un filtro, no el candado.
+   - **Fusible en la base**: un trigger que rechace inserts si entraron más de N boletas en el último minuto.
+   - **Límite por IP** con una regla de Vercel Firewall sobre `/api/boletas` (sin código), al subir a Vercel.
+   - **Detector de bots** invisible (Vercel BotID o Cloudflare Turnstile) en "Entrar al ranking", junto con
+     el login. El login es la defensa principal del ranking: una participación por cuenta.
 
 ## Ideas para después
 
