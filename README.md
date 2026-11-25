@@ -171,9 +171,34 @@ el bloque de exportar (vista previa en marco de oro, placas de formato con curso
   para la imagen; la app las carga con `next/font`.
 - Iconos de píxel: dibujados para este proyecto (`src/lib/pixel.ts`).
 
+## Backend: hoja de ruta (ranking)
+
+El backend vive en este mismo proyecto: las rutas de `src/app/api/` y los Server Components corren en el
+servidor (en Vercel, como funciones). Next.js no guarda datos: para eso está Supabase (Postgres + login).
+
+Meta: que cada quien guarde su boleta **antes de la gala** y, cuando salgan los ganadores, ver un ranking
+de quién atinó más. Hay **fecha límite real**: el registro tiene que estar publicado bastante antes del
+10 de diciembre, porque una boleta que no se guardó en la base no puede entrar al ranking.
+
+1. **Supabase y Vercel funcionando**: crear el proyecto, correr `supabase/schema.sql`, poner las variables
+   en `.env.local` y en Vercel, y publicar. Con esto ya funcionan los links cortos.
+2. **Login con Supabase Auth** (Google y/o link mágico por correo; nada de contraseñas propias).
+   Armar la boleta sigue sin cuenta; el login se pide solo al tocar "Entrar al ranking".
+   Usar `@supabase/ssr` (sesión en cookies) y `src/proxy.ts` para refrescarla: en Next 16 el
+   `middleware` se llama `proxy` (ver `node_modules/next/dist/docs/01-app/01-getting-started/16-proxy.md`).
+3. **Tablas nuevas** (con Row Level Security, igual que `boletas`):
+   - `perfiles`: `id` = usuario de Auth, `alias` único (el nombre que sale en el ranking).
+   - `participaciones`: una por usuario (`usuario_id`, `codigo`, `actualizada_en`). Se puede editar
+     **solo hasta la hora de cierre**, y eso lo hace cumplir una política de RLS con `now() < cierre`,
+     no la app. Hay que confirmar la hora de inicio de la gala.
+   - `ganadores`: `categoria` y `nominado`; solo los carga el admin (desde el SQL Editor alcanza).
+4. **Puntaje y ranking**: una vista SQL que compara cada 💰 con `ganadores` (1 punto por acierto;
+   ❤️ no suma ni resta; 💰 vacía = 0). Para desempatar, ❤️ acertados y después quién guardó primero.
+   Página `/ranking` y, en la boleta de cada quien, sus aciertos marcados.
+5. **Protecciones**: límite de peticiones en `/api/boletas` y en el guardado, y no exponer nunca la llave
+   `service_role` en el navegador.
+
 ## Ideas para después
 
-- Estadísticas de la comunidad ("el 62% apuesta por GTA VI") con una vista SQL sobre `boletas`.
-- Modo resultados después del 10 de diciembre: marcar ganadores y calcular tu puntaje.
-  El puntaje cuenta solo 💰 (un ❤️ no acierta ni falla); una 💰 vacía vale 0 y no resta.
-- Portadas reales y límite de peticiones en `/api/boletas` si el tráfico crece.
+- Estadísticas de la comunidad ("el 62% apuesta por GTA VI") con una vista SQL sobre `participaciones`.
+- Portadas reales.
