@@ -83,8 +83,10 @@ supabase/schema.sql        ← Tabla y permisos (Row Level Security)
 ```
 
 **Cómo se guarda una boleta en la URL**: 3 caracteres por categoría → `[categoría][❤️][💰]` usando la
-posición en `ediciones/2026.ts` (en base 36, `_` = sin elegir). Ejemplo: `p=023` = Juego del Año, ❤️ el
-nominado 2 y 💰 el nominado 3. Por eso **no cambies el orden** de categorías ni nominados: agrega al final.
+posición en `ediciones/2026.ts` (en base 36, `_` = sin elegir; se cuenta desde 0). Ejemplo: `p=t23` = Juego del
+Año (posición 29 = `t`), ❤️ el nominado 2 y 💰 el nominado 3. Desde la **v1.0** el orden de categorías y nominados
+de 2026 está **congelado**: no lo cambies, agrega siempre al final. (La v0.6 tenía otro orden de categorías;
+sus links no se publicaron y no se leen igual.)
 
 **Server vs Client Components** (repaso rápido): en Next.js los componentes corren en el servidor por
 defecto. Solo los que llevan `"use client"` (como `ArmarBoleta` y `Exportar`) se mandan al navegador,
