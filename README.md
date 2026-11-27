@@ -13,6 +13,11 @@ Al final ves tu boleta en la app y la exportas como imagen lista para Instagram 
 ## Cómo funciona
 
 1. **Eliges cuántas categorías**: las 5 principales, las 10 principales, todas (30) o manual.
+   - **Las 5**: Banda Sonora, Narrativa, Más Esperado, Acción/Aventura y Juego del Año.
+   - **Las 10**: esas 5 más Actuación, Dirección de Arte, Indie, Acción y Dirección.
+   Siempre salen en el orden de la gala, con Juego del Año al final. Cuáles entran lo decide `principal` en
+   `src/data/ediciones/2026.ts` (1–5 = Las 5, 1–10 = Las 10). Cambiarlo no rompe links: el link guarda la
+   posición de la categoría en la lista, no su `principal`.
 2. **Armas la boleta**: portadas grandes con el nombre debajo y dos botones por nominado (❤️ y 💰).
    Si tu favorito y tu apuesta son el mismo, toca la portada y marca los dos de una vez (borde rojo y dorado).
    **Basta con uno de los dos**: si no conoces los juegos, puedes marcar solo 💰 (o solo ❤️) y avanzar con

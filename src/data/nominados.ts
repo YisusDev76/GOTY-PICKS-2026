@@ -33,9 +33,10 @@ export const EDICION = {
 
 export const CATEGORIAS: Categoria[] = VIGENTE.categorias;
 
-/** Categorías ordenadas por importancia (las que tienen `principal`). */
+/**
+ * Las `cuantas` categorías más importantes ("Las 5", "Las 10"), en el orden de la lista (el de la gala).
+ * Como entran las de `principal <= cuantas`, Las 5 siempre son parte de Las 10.
+ */
 export function categoriasPrincipales(cuantas: number): Categoria[] {
-  return CATEGORIAS.filter((c) => c.principal !== undefined)
-    .sort((a, b) => a.principal! - b.principal!)
-    .slice(0, cuantas);
+  return CATEGORIAS.filter((c) => c.principal !== undefined && c.principal <= cuantas);
 }

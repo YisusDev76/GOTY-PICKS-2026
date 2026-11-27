@@ -20,7 +20,10 @@ export type Categoria = {
   id: string;
   nombre: string;
   nombreOriginal: string;
-  /** Posición en el ranking de "principales" (1 = la más importante). */
+  /**
+   * Importancia (1 = la más importante). Solo decide si entra: 1–5 en "Las 5" y 1–10 en "Las 10".
+   * El orden en pantalla es siempre el de la lista.
+   */
   principal?: number;
   nominados: Nominado[];
 };
