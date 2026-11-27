@@ -11,10 +11,20 @@
  */
 import { EDICION_2026 } from "./ediciones/2026";
 import type { Categoria } from "./tipos";
+import { validarEdicion } from "./validar";
 
 export type { Categoria, Edicion, Juego, Nominado } from "./tipos";
 
 const VIGENTE = EDICION_2026;
+
+// Si los datos tienen un error (principal repetido, id duplicado...), que truene al compilar
+// y no en la boleta de alguien. Los datos son fijos: si pasa el build, pasa en producción.
+const problemas = validarEdicion(VIGENTE);
+if (problemas.length > 0) {
+  throw new Error(
+    `Datos de ${VIGENTE.nombre} con errores (src/data/ediciones/):\n- ${problemas.join("\n- ")}`,
+  );
+}
 
 export const EDICION = {
   nombre: VIGENTE.nombre,
