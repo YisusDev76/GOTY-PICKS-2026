@@ -13,6 +13,11 @@ Al final ves tu boleta en la app y la exportas como imagen lista para Instagram 
 ## Cómo funciona
 
 1. **Eliges cuántas categorías**: las 5 principales, las 10 principales, todas (30) o manual.
+   - **Las 5**: Banda Sonora, Narrativa, Más Esperado, Acción/Aventura y Juego del Año.
+   - **Las 10**: esas 5 más Actuación, Dirección de Arte, Indie, Acción y Dirección.
+   Siempre salen en el orden de la gala, con Juego del Año al final. Cuáles entran lo decide `principal` en
+   `src/data/ediciones/2026.ts` (1–5 = Las 5, 1–10 = Las 10). Cambiarlo no rompe links: el link guarda la
+   posición de la categoría en la lista, no su `principal`.
 2. **Armas la boleta**: portadas grandes con el nombre debajo y dos botones por nominado (❤️ y 💰).
    Si tu favorito y tu apuesta son el mismo, toca la portada y marca los dos de una vez (borde rojo y dorado).
    **Basta con uno de los dos**: si no conoces los juegos, puedes marcar solo 💰 (o solo ❤️) y avanzar con
@@ -54,7 +59,11 @@ Al final ves tu boleta en la app y la exportas como imagen lista para Instagram 
 
 ```
 src/
-  data/nominados.ts        ← Lista oficial de categorías y nominados (edítala aquí)
+  data/
+    ediciones/2026.ts      ← Categorías y nominados de 2026, solo datos (edítalos aquí)
+    juegos.ts              ← Catálogo de juegos y sus portadas, compartido entre años
+    tipos.ts               ← Tipos: Juego, Nominado, Categoria, Edicion
+    nominados.ts           ← La edición vigente: lo que importa el resto de la app
   lib/picks.ts             ← Tipos y codificación de la boleta en la URL
   lib/supabase.ts          ← Cliente de Supabase (solo servidor)
   lib/pixel.ts             ← Iconos en pixel art (corazón, moneda, cursor) para la app y la imagen
@@ -74,7 +83,7 @@ supabase/schema.sql        ← Tabla y permisos (Row Level Security)
 ```
 
 **Cómo se guarda una boleta en la URL**: 3 caracteres por categoría → `[categoría][❤️][💰]` usando la
-posición en `nominados.ts` (en base 36, `_` = sin elegir). Ejemplo: `p=023` = Juego del Año, ❤️ el
+posición en `ediciones/2026.ts` (en base 36, `_` = sin elegir). Ejemplo: `p=023` = Juego del Año, ❤️ el
 nominado 2 y 💰 el nominado 3. Por eso **no cambies el orden** de categorías ni nominados: agrega al final.
 
 **Server vs Client Components** (repaso rápido): en Next.js los componentes corren en el servidor por
@@ -119,7 +128,21 @@ Row Level Security del `schema.sql`: cualquiera puede crear y leer boletas, nadi
 Por ahora cada nominado se muestra con un monograma de oro (sus iniciales) sobre terciopelo. Para poner portadas reales:
 
 1. Guarda la imagen en `public/portadas/` (por ejemplo `public/portadas/gta6.jpg`, vertical 3:4 de preferencia).
-2. En `src/data/nominados.ts` agrega la ruta: `{ titulo: "Grand Theft Auto VI", portada: "/portadas/gta6.jpg" }`.
+2. En `src/data/juegos.ts` agrega la ruta al juego: `gta6: { titulo: "Grand Theft Auto VI", portada: "/portadas/gta6.jpg" }`.
+   Va una sola vez: sale en todas las categorías donde está nominado.
+
+## Por qué los datos están en TypeScript (y no en JSON, CSV o YAML)
+
+Los archivos de `src/data/` son casi solo datos, pero en `.ts`:
+
+- Si escribes mal un campo o un slug (`j("gta-6")`), `npm run build` falla antes de publicar.
+- Admite comentarios, como el aviso de Forefront.
+- No hay que leer ni parsear nada al cargar la página.
+
+JSON no admite comentarios, YAML necesita una librería y CSV queda incómodo con listas dentro de categorías.
+Los juegos están en un **catálogo** (`juegos.ts`) y cada edición los nombra por slug con `j("slug")`.
+Así un juego se define una vez aunque esté en 7 categorías o vuelva otro año. Lo que no es juego (actores,
+creadores, equipos, películas, mods) se escribe directo con `n("texto", "detalle")`.
 
 Las portadas son material con derechos de sus editoras; para un proyecto de fans usa imágenes de prensa oficiales.
 
@@ -171,9 +194,57 @@ el bloque de exportar (vista previa en marco de oro, placas de formato con curso
   para la imagen; la app las carga con `next/font`.
 - Iconos de píxel: dibujados para este proyecto (`src/lib/pixel.ts`).
 
+## Backend: hoja de ruta (ranking)
+
+El backend vive en este mismo proyecto: las rutas de `src/app/api/` y los Server Components corren en el
+servidor (en Vercel, como funciones). Next.js no guarda datos: para eso está Supabase (Postgres + login).
+
+Meta: que cada quien guarde su boleta **antes de la gala** y, cuando salgan los ganadores, ver un ranking
+de quién atinó más. Hay **fecha límite real**: el registro tiene que estar publicado bastante antes del
+10 de diciembre, porque una boleta que no se guardó en la base no puede entrar al ranking.
+
+1. **Supabase y Vercel funcionando**: crear el proyecto, correr `supabase/schema.sql`, poner las variables
+   en `.env.local` y en Vercel, y publicar. Con esto ya funcionan los links cortos.
+2. **Login con Supabase Auth** (Google y/o link mágico por correo; nada de contraseñas propias).
+   Armar la boleta sigue sin cuenta; el login se pide solo al tocar "Entrar al ranking".
+   Usar `@supabase/ssr` (sesión en cookies) y `src/proxy.ts` para refrescarla: en Next 16 el
+   `middleware` se llama `proxy` (ver `node_modules/next/dist/docs/01-app/01-getting-started/16-proxy.md`).
+3. **Tablas nuevas** (con Row Level Security, igual que `boletas`):
+   - `perfiles`: `id` = usuario de Auth, `alias` único (el nombre que sale en el ranking).
+   - `participaciones`: una por usuario (`usuario_id`, `codigo`, `actualizada_en`). Se puede editar
+     **solo hasta la hora de cierre**, y eso lo hace cumplir una política de RLS con `now() < cierre`,
+     no la app. Hay que confirmar la hora de inicio de la gala.
+   - `ganadores`: `categoria` y `nominado`; solo los carga el admin (desde el SQL Editor alcanza).
+4. **Puntaje y ranking**: una vista SQL que compara cada 💰 con `ganadores` (1 punto por acierto;
+   ❤️ no suma ni resta; 💰 vacía = 0). Para desempatar, ❤️ acertados y después quién guardó primero.
+   Página `/ranking` y, en la boleta de cada quien, sus aciertos marcados.
+5. **Protecciones contra spam y bots** (antes de publicar en grupos abiertos). Lo que ya hay: el navegador
+   nunca habla con Supabase (solo `/api/boletas`), la llave `service_role`/secret no está en ningún lado,
+   Vercel trae protección DDoS en todos los planes y ni Vercel Hobby ni Supabase Free cobran por exceso
+   (en el peor caso se frenan, no llega factura). Pendiente, en este orden:
+   - **Revisar `Origin`** en `/api/boletas` y rechazar lo que no venga del dominio de la app. Frena el uso
+     casual desde otras páginas, no a un script (puede inventar el header): es un filtro, no el candado.
+   - **Fusible en la base**: un trigger que rechace inserts si entraron más de N boletas en el último minuto.
+   - **Límite por IP** con una regla de Vercel Firewall sobre `/api/boletas` (sin código), al subir a Vercel.
+   - **Detector de bots** invisible (Vercel BotID o Cloudflare Turnstile) en "Entrar al ranking", junto con
+     el login. El login es la defensa principal del ranking: una participación por cuenta.
+
+## Varios años (para 2027)
+
+No se hace ahora; todo esto se puede agregar después sin romper los links de 2026.
+
+- **Cada edición es un archivo** en `src/data/ediciones/` y se **congela** al publicarse. Un año nuevo es
+  un archivo nuevo, nunca una edición del anterior (como una partición que solo se agrega).
+- **El link lleva el año**: por ejemplo `p=27.005104...`. Un código sin año se lee como 2026, así los
+  links que ya existen siguen funcionando. `decodificar` en `lib/picks.ts` elige la edición según el año.
+- **Base de datos**: `boletas` y `participaciones` reciben una columna `edicion int not null default 2026`.
+  El ranking y los ganadores van por edición.
+- **Rutas por año** (`/2027`, `/2027/ranking`); la raíz `/` lleva a la edición vigente.
+- **Estadísticas en SQL**: los nominados viven en el repo. Si se quieren cruzar con las boletas, un script
+  los copia a tablas de Supabase (`juegos`, `nominaciones`). El slug del catálogo permite preguntas como
+  "¿cuántas veces ha estado nominado No Man's Sky?".
+
 ## Ideas para después
 
-- Estadísticas de la comunidad ("el 62% apuesta por GTA VI") con una vista SQL sobre `boletas`.
-- Modo resultados después del 10 de diciembre: marcar ganadores y calcular tu puntaje.
-  El puntaje cuenta solo 💰 (un ❤️ no acierta ni falla); una 💰 vacía vale 0 y no resta.
-- Portadas reales y límite de peticiones en `/api/boletas` si el tráfico crece.
+- Estadísticas de la comunidad ("el 62% apuesta por GTA VI") con una vista SQL sobre `participaciones`.
+- Portadas reales.
