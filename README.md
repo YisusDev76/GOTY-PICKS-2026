@@ -54,7 +54,11 @@ Al final ves tu boleta en la app y la exportas como imagen lista para Instagram 
 
 ```
 src/
-  data/nominados.ts        ← Lista oficial de categorías y nominados (edítala aquí)
+  data/
+    ediciones/2026.ts      ← Categorías y nominados de 2026, solo datos (edítalos aquí)
+    juegos.ts              ← Catálogo de juegos y sus portadas, compartido entre años
+    tipos.ts               ← Tipos: Juego, Nominado, Categoria, Edicion
+    nominados.ts           ← La edición vigente: lo que importa el resto de la app
   lib/picks.ts             ← Tipos y codificación de la boleta en la URL
   lib/supabase.ts          ← Cliente de Supabase (solo servidor)
   lib/pixel.ts             ← Iconos en pixel art (corazón, moneda, cursor) para la app y la imagen
@@ -74,7 +78,7 @@ supabase/schema.sql        ← Tabla y permisos (Row Level Security)
 ```
 
 **Cómo se guarda una boleta en la URL**: 3 caracteres por categoría → `[categoría][❤️][💰]` usando la
-posición en `nominados.ts` (en base 36, `_` = sin elegir). Ejemplo: `p=023` = Juego del Año, ❤️ el
+posición en `ediciones/2026.ts` (en base 36, `_` = sin elegir). Ejemplo: `p=023` = Juego del Año, ❤️ el
 nominado 2 y 💰 el nominado 3. Por eso **no cambies el orden** de categorías ni nominados: agrega al final.
 
 **Server vs Client Components** (repaso rápido): en Next.js los componentes corren en el servidor por
@@ -119,7 +123,21 @@ Row Level Security del `schema.sql`: cualquiera puede crear y leer boletas, nadi
 Por ahora cada nominado se muestra con un monograma de oro (sus iniciales) sobre terciopelo. Para poner portadas reales:
 
 1. Guarda la imagen en `public/portadas/` (por ejemplo `public/portadas/gta6.jpg`, vertical 3:4 de preferencia).
-2. En `src/data/nominados.ts` agrega la ruta: `{ titulo: "Grand Theft Auto VI", portada: "/portadas/gta6.jpg" }`.
+2. En `src/data/juegos.ts` agrega la ruta al juego: `gta6: { titulo: "Grand Theft Auto VI", portada: "/portadas/gta6.jpg" }`.
+   Va una sola vez: sale en todas las categorías donde está nominado.
+
+## Por qué los datos están en TypeScript (y no en JSON, CSV o YAML)
+
+Los archivos de `src/data/` son casi solo datos, pero en `.ts`:
+
+- Si escribes mal un campo o un slug (`j("gta-6")`), `npm run build` falla antes de publicar.
+- Admite comentarios, como el aviso de Forefront.
+- No hay que leer ni parsear nada al cargar la página.
+
+JSON no admite comentarios, YAML necesita una librería y CSV queda incómodo con listas dentro de categorías.
+Los juegos están en un **catálogo** (`juegos.ts`) y cada edición los nombra por slug con `j("slug")`.
+Así un juego se define una vez aunque esté en 7 categorías o vuelva otro año. Lo que no es juego (actores,
+creadores, equipos, películas, mods) se escribe directo con `n("texto", "detalle")`.
 
 Las portadas son material con derechos de sus editoras; para un proyecto de fans usa imágenes de prensa oficiales.
 
@@ -205,6 +223,21 @@ de quién atinó más. Hay **fecha límite real**: el registro tiene que estar p
    - **Límite por IP** con una regla de Vercel Firewall sobre `/api/boletas` (sin código), al subir a Vercel.
    - **Detector de bots** invisible (Vercel BotID o Cloudflare Turnstile) en "Entrar al ranking", junto con
      el login. El login es la defensa principal del ranking: una participación por cuenta.
+
+## Varios años (para 2027)
+
+No se hace ahora; todo esto se puede agregar después sin romper los links de 2026.
+
+- **Cada edición es un archivo** en `src/data/ediciones/` y se **congela** al publicarse. Un año nuevo es
+  un archivo nuevo, nunca una edición del anterior (como una partición que solo se agrega).
+- **El link lleva el año**: por ejemplo `p=27.005104...`. Un código sin año se lee como 2026, así los
+  links que ya existen siguen funcionando. `decodificar` en `lib/picks.ts` elige la edición según el año.
+- **Base de datos**: `boletas` y `participaciones` reciben una columna `edicion int not null default 2026`.
+  El ranking y los ganadores van por edición.
+- **Rutas por año** (`/2027`, `/2027/ranking`); la raíz `/` lleva a la edición vigente.
+- **Estadísticas en SQL**: los nominados viven en el repo. Si se quieren cruzar con las boletas, un script
+  los copia a tablas de Supabase (`juegos`, `nominaciones`). El slug del catálogo permite preguntas como
+  "¿cuántas veces ha estado nominado No Man's Sky?".
 
 ## Ideas para después
 
