@@ -35,7 +35,8 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="es" className={`${instrument.variable} ${silkscreen.variable} ${inter.variable} h-full antialiased`}>
-      <body className="group min-h-full flex flex-col">
+      {/* suppressHydrationWarning: extensiones como ColorZilla le agregan atributos al <body> y React avisa. */}
+      <body suppressHydrationWarning className="group min-h-full flex flex-col">
         {children}
         {/* El hueco para la barra fija solo hace falta en las pantallas que la tienen. */}
         <footer className="mt-auto px-4 pb-8 pt-10 text-center text-xs text-tenue group-has-[[data-barra-inferior]]:pb-28">

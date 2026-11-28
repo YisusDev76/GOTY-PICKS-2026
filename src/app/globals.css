@@ -121,6 +121,65 @@ body {
 }
 .entrar-der { animation: entrar-der 0.22s ease-out; }
 .entrar-izq { animation: entrar-izq 0.22s ease-out; }
+
+/*
+ * Moneda que gira (MonedaGira): 6 cuadros apilados, cada uno encendido 1/6 de la vuelta.
+ * steps(1) para que salte de cuadro en cuadro como sprite, sin fundidos.
+ * Sin animación (movimiento reducido) solo se ve el primero: la moneda de frente.
+ */
+@keyframes cuadro {
+  0% { opacity: 1; }
+  16.667%, 100% { opacity: 0; }
+}
+.giro > * { opacity: 0; animation: cuadro 0.9s steps(1) infinite; }
+.giro > :first-child { opacity: 1; }
+/* Delay negativo: el cuadro n se enciende a los n × 0.15 s de cada vuelta. */
+.giro > :nth-child(2) { animation-delay: -0.75s; }
+.giro > :nth-child(3) { animation-delay: -0.6s; }
+.giro > :nth-child(4) { animation-delay: -0.45s; }
+.giro > :nth-child(5) { animation-delay: -0.3s; }
+.giro > :nth-child(6) { animation-delay: -0.15s; }
+
+/* --- Minijuego de la 404 --- */
+
+/* "CREDIT 03": destello seco al subir de nivel. */
+@keyframes destello {
+  0%, 50% { color: var(--color-marfil); }
+}
+.destello { animation: destello 0.5s steps(1); }
+
+/* El trofeo baja a saltos, como sprite. */
+@keyframes bajar-trofeo {
+  from { transform: translateY(-50vh); }
+}
+.bajar-trofeo { animation: bajar-trofeo 0.8s steps(8); }
+
+/* Lluvia de monedas y corazones: duración y retraso van en línea, por pieza. */
+@keyframes caer {
+  from { transform: translateY(-15vh); }
+  to { transform: translateY(110vh); }
+}
+.caer {
+  animation-name: caer;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+  animation-fill-mode: backwards;
+}
+
+/* Créditos que suben dentro de una ventana con los bordes desvanecidos. */
+@keyframes subir-creditos {
+  from { transform: translateY(14rem); }
+  to { transform: translateY(-100%); }
+}
+.creditos {
+  height: 14rem;
+  overflow: hidden;
+  mask-image: linear-gradient(transparent, #000 20%, #000 80%, transparent);
+}
+.creditos > * { animation: subir-creditos 14s linear infinite; }
+
 @media (prefers-reduced-motion: reduce) {
-  .entrar-der, .entrar-izq, .parpadeo { animation: none; }
+  .entrar-der, .entrar-izq, .parpadeo, .giro > *, .destello, .bajar-trofeo, .creditos > * { animation: none; }
+  .caer { display: none; }
+  .creditos { height: auto; mask-image: none; }
 }

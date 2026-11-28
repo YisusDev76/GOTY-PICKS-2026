@@ -206,8 +206,8 @@ el bloque de exportar (vista previa en marco de oro, placas de formato con curso
 2. **Encabezado del carrusel y barra de progreso**: las pastillas "← Categorías" / "Ver boleta", los
    segmentos de progreso y el botón "Siguiente" (pasar a `boton-oro chaflan`). El título de la categoría
    hereda la serif en mayúsculas: decidir si se queda así o pasa a minúsculas.
-3. **Estados de error**: `/b/<id>` con un id que no existe cae en el 404 por defecto de Next; falta
-   `src/app/not-found.tsx` con el estilo de la app.
+3. ✅ **Estados de error**: `src/app/not-found.tsx` atiende los `/b/<id>` que no existen y cualquier URL
+   desconocida: pantalla de arcade "INSERT COIN" con la moneda de píxel girando (`MonedaGira`, solo CSS).
 4. **Modo manual**: la lista de categorías usa checkboxes nativos.
 5. **Contenedor de `BarraInferior` y footer** (lo de adentro de la barra es el punto 2):
    - La barra usa `bg-fondo/95 backdrop-blur`, el efecto vidrio que queremos evitar. Pasarla a terciopelo
@@ -221,6 +221,8 @@ el bloque de exportar (vista previa en marco de oro, placas de formato con curso
 - Fuentes: Instrument Serif, Silkscreen e Inter (SIL Open Font License), incluidas en `src/assets/fonts`
   para la imagen; la app las carga con `next/font`.
 - Iconos de píxel: dibujados para este proyecto (`src/lib/pixel.ts`).
+- Sonidos: sintetizados nota por nota con Web Audio (`src/lib/sonido.ts`), sin archivos de audio.
+- La página 404 esconde algo. Si llegas a verla, no te vayas tan rápido.
 
 ## Backend: hoja de ruta (ranking)
 
@@ -271,5 +273,7 @@ No se hace ahora; todo esto se puede agregar después sin romper los links de 20
 
 - Estadísticas de la comunidad ("el 62% apuesta por GTA VI") con una vista SQL sobre `participaciones`.
 - Portadas reales.
+- Ranking del minijuego de la 404 para quienes tengan cuenta: guardar el mejor tiempo (y quizá los toques)
+  en Supabase y mostrar el top. Hoy el HI-SCORE vive solo en el `localStorage` de cada navegador.
 - Dominio propio (~USD 10–15 al año) si la app circula fuera de los grupos propios. `*.vercel.app` sigue
   funcionando y se puede redirigir, así que no se rompen los links ya compartidos.
