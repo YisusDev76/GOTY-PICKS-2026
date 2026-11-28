@@ -121,6 +121,25 @@ body {
 }
 .entrar-der { animation: entrar-der 0.22s ease-out; }
 .entrar-izq { animation: entrar-izq 0.22s ease-out; }
+
+/*
+ * Moneda que gira (MonedaGira): 6 cuadros apilados, cada uno encendido 1/6 de la vuelta.
+ * steps(1) para que salte de cuadro en cuadro como sprite, sin fundidos.
+ * Sin animación (movimiento reducido) solo se ve el primero: la moneda de frente.
+ */
+@keyframes cuadro {
+  0% { opacity: 1; }
+  16.667%, 100% { opacity: 0; }
+}
+.giro > * { opacity: 0; animation: cuadro 0.9s steps(1) infinite; }
+.giro > :first-child { opacity: 1; }
+/* Delay negativo: el cuadro n se enciende a los n × 0.15 s de cada vuelta. */
+.giro > :nth-child(2) { animation-delay: -0.75s; }
+.giro > :nth-child(3) { animation-delay: -0.6s; }
+.giro > :nth-child(4) { animation-delay: -0.45s; }
+.giro > :nth-child(5) { animation-delay: -0.3s; }
+.giro > :nth-child(6) { animation-delay: -0.15s; }
+
 @media (prefers-reduced-motion: reduce) {
-  .entrar-der, .entrar-izq, .parpadeo { animation: none; }
+  .entrar-der, .entrar-izq, .parpadeo, .giro > * { animation: none; }
 }

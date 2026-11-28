@@ -206,8 +206,8 @@ el bloque de exportar (vista previa en marco de oro, placas de formato con curso
 2. **Encabezado del carrusel y barra de progreso**: las pastillas "← Categorías" / "Ver boleta", los
    segmentos de progreso y el botón "Siguiente" (pasar a `boton-oro chaflan`). El título de la categoría
    hereda la serif en mayúsculas: decidir si se queda así o pasa a minúsculas.
-3. **Estados de error**: `/b/<id>` con un id que no existe cae en el 404 por defecto de Next; falta
-   `src/app/not-found.tsx` con el estilo de la app.
+3. ✅ **Estados de error**: `src/app/not-found.tsx` atiende los `/b/<id>` que no existen y cualquier URL
+   desconocida: pantalla de arcade "INSERT COIN" con la moneda de píxel girando (`MonedaGira`, solo CSS).
 4. **Modo manual**: la lista de categorías usa checkboxes nativos.
 5. **Contenedor de `BarraInferior` y footer** (lo de adentro de la barra es el punto 2):
    - La barra usa `bg-fondo/95 backdrop-blur`, el efecto vidrio que queremos evitar. Pasarla a terciopelo

@@ -34,6 +34,53 @@ const ICONOS = {
       "...oooo...",
     ],
   },
+  // Cuadros del giro de la moneda (página 404). Misma rejilla 10×10 que `moneda` para que no salten.
+  moneda2: {
+    colores: { o: "#a8741f", f: "#eab84a", s: "#fff0b8", d: "#c48f2c" },
+    filas: [
+      "...oooo...",
+      "..offffo..",
+      ".osffdffo.",
+      ".osffdffo.",
+      ".osffdffo.",
+      ".offfdffo.",
+      ".offfdffo.",
+      ".offfdffo.",
+      "..offffo..",
+      "...oooo...",
+    ],
+  },
+  moneda3: {
+    colores: { o: "#a8741f", f: "#eab84a", s: "#fff0b8" },
+    filas: [
+      "....oo....",
+      "...osfo...",
+      "...osfo...",
+      "...osfo...",
+      "...osfo...",
+      "...offo...",
+      "...offo...",
+      "...offo...",
+      "...offo...",
+      "....oo....",
+    ],
+  },
+  // De canto
+  moneda4: {
+    colores: { o: "#a8741f", f: "#eab84a" },
+    filas: [
+      "....oo....",
+      "....fo....",
+      "....fo....",
+      "....fo....",
+      "....fo....",
+      "....fo....",
+      "....fo....",
+      "....fo....",
+      "....fo....",
+      "....oo....",
+    ],
+  },
   // Cursor de menú
   cursor: {
     colores: { x: "#eab84a" },
