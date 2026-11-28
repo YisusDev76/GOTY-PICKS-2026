@@ -46,7 +46,7 @@ export function Minijuego({ moneda, cursor, children }: { moneda: ReactNode; cur
   const base = useRef(1);
   const cuadro = useRef(0);
   const inicio = useRef(0);
-  const ajustes = useRef({ corto: false, sonido: "arcade" });
+  const corto = useRef(false);
   const audio = useRef<AudioContext | null>(null);
   const sonido = useRef<Promise<Sonido> | null>(null);
 
@@ -89,10 +89,20 @@ export function Minijuego({ moneda, cursor, children }: { moneda: ReactNode; cur
   // --- Sonido: iOS solo deja arrancar el audio dentro del toque, por eso se desbloquea aquí mismo.
   function desbloquearAudio() {
     if (!audio.current) {
-      if (!("AudioContext" in window)) return;
-      audio.current = new AudioContext();
+      const Contexto =
+        window.AudioContext ?? (window as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+      if (!Contexto) return;
+      audio.current = new Contexto();
     }
-    if (audio.current.state !== "running") void audio.current.resume();
+    const c = audio.current;
+    if (c.state !== "running") {
+      void c.resume();
+      // iOS termina de desbloquear el audio solo si algo suena dentro del toque: un instante de silencio.
+      const silencio = c.createBufferSource();
+      silencio.buffer = c.createBuffer(1, 1, 22050);
+      silencio.connect(c.destination);
+      silencio.start(0);
+    }
   }
   function sonar(tocar: (s: Sonido, c: AudioContext) => void) {
     const c = audio.current;
@@ -109,12 +119,10 @@ export function Minijuego({ moneda, cursor, children }: { moneda: ReactNode; cur
 
     if (!inicio.current) {
       inicio.current = performance.now();
-      // Para probar: ?corto (niveles de 1–3 toques) y ?sonido=8bit|arcade.
-      const q = new URLSearchParams(window.location.search);
-      ajustes.current = { corto: q.has("corto"), sonido: q.get("sonido") === "8bit" ? "8bit" : "arcade" };
+      // Para probar: ?corto deja los niveles en 1–3 toques (y no cuenta para el récord).
+      corto.current = new URLSearchParams(window.location.search).has("corto");
     }
-    const { corto } = ajustes.current;
-    j.meta ||= sortear(j.nivel + 1, corto);
+    j.meta ||= sortear(j.nivel + 1, corto.current);
     j.toques++;
 
     if (j.toques < j.meta) {
@@ -128,15 +136,15 @@ export function Minijuego({ moneda, cursor, children }: { moneda: ReactNode; cur
     j.toques = 0;
     base.current = 1 + nuevo * 0.15;
     if (nuevo < NIVELES) {
-      j.meta = sortear(nuevo + 1, corto);
+      j.meta = sortear(nuevo + 1, corto.current);
       setVista({ ...j });
-      sonar((s, c) => (ajustes.current.sonido === "8bit" ? s.moneda8bit(c) : s.monedaArcade(c)));
+      sonar((s, c) => s.moneda(c));
       navigator.vibrate?.(40);
       if (nuevo === NIVELES - 1) void cargarFinal(); // precarga el premio
     } else {
       j.meta = 0;
       setVista({ ...j });
-      setFinal({ ms: performance.now() - inicio.current, corto });
+      setFinal({ ms: performance.now() - inicio.current, corto: corto.current });
       sonar((s, c) => s.fanfarria(c));
       navigator.vibrate?.([60, 40, 120]);
     }

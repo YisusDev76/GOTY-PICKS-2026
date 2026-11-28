@@ -273,5 +273,7 @@ No se hace ahora; todo esto se puede agregar después sin romper los links de 20
 
 - Estadísticas de la comunidad ("el 62% apuesta por GTA VI") con una vista SQL sobre `participaciones`.
 - Portadas reales.
+- Ranking del minijuego de la 404 para quienes tengan cuenta: guardar el mejor tiempo (y quizá los toques)
+  en Supabase y mostrar el top. Hoy el HI-SCORE vive solo en el `localStorage` de cada navegador.
 - Dominio propio (~USD 10–15 al año) si la app circula fuera de los grupos propios. `*.vercel.app` sigue
   funcionando y se puede redirigir, así que no se rompen los links ya compartidos.
