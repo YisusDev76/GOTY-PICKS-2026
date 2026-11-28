@@ -23,7 +23,16 @@ const FUSIBLE = "GP429";
 const error = (mensaje: string, status: number) => Response.json({ error: mensaje }, { status });
 
 export async function POST(request: Request) {
-  if (!mismoOrigen(request)) return error("Origen no permitido.", 403);
+  if (!mismoOrigen(request)) {
+    // Para diagnosticar en los logs de Vercel si alguna vez se rechaza a la propia app.
+    console.warn("Origen rechazado", {
+      origin: request.headers.get("origin"),
+      host: request.headers.get("host"),
+      forwardedHost: request.headers.get("x-forwarded-host"),
+      url: new URL(request.url).host,
+    });
+    return error("Origen no permitido.", 403);
+  }
 
   if (!request.headers.get("content-type")?.toLowerCase().startsWith("application/json")) {
     return error("Se espera JSON.", 415);
@@ -74,22 +83,33 @@ export async function POST(request: Request) {
 }
 
 /**
- * ¿La petición viene de una página de la propia app? Igual que Next con las Server Actions:
- * el host del header Origin tiene que coincidir con el host al que llegó la petición.
- * Sirve sin lista de dominios en producción, en previews y en `npm run dev` por la red local.
+ * ¿La petición viene de una página de la propia app? El host del header Origin tiene que ser uno de
+ * los hosts de esta app: el de la petición (local y red local en `npm run dev`) o los que Vercel
+ * expone en sus variables de sistema (dominio de producción, del deploy y de la rama, para previews).
+ * En Vercel el header Host no siempre es el dominio público, por eso no basta con compararlo a él.
  */
 function mismoOrigen(request: Request): boolean {
   const sitio = request.headers.get("sec-fetch-site");
   if (sitio && sitio !== "same-origin") return false;
 
   const origen = request.headers.get("origin");
-  const host = request.headers.get("x-forwarded-host") ?? request.headers.get("host");
-  if (!origen || !host) return false;
+  if (!origen) return false;
+  let host: string;
   try {
-    return new URL(origen).host === host;
+    host = new URL(origen).host;
   } catch {
     return false;
   }
+
+  const propios = [
+    request.headers.get("x-forwarded-host"),
+    request.headers.get("host"),
+    new URL(request.url).host,
+    process.env.VERCEL_PROJECT_PRODUCTION_URL,
+    process.env.VERCEL_URL,
+    process.env.VERCEL_BRANCH_URL,
+  ];
+  return propios.some((p) => p != null && p.split(",").some((h) => h.trim() === host));
 }
 
 /** 8 caracteres de [a-z0-9]: ~2.8 billones de combinaciones, suficiente para no chocar. */
