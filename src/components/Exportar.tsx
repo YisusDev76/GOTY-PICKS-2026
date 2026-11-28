@@ -109,6 +109,12 @@ export function Exportar({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ codigo, nombre }),
       });
+      if (res.status === 429) {
+        // El fusible de la base (o el límite por IP de Vercel) está frenando: decirlo tal cual.
+        const { error } = (await res.json().catch(() => ({}))) as { error?: string };
+        setAviso(error ?? "Hay muchas boletas guardándose ahora; intenta en un minuto.");
+        return;
+      }
       if (!res.ok) throw new Error();
       const { id } = (await res.json()) as { id: string };
       setIdCorto(id);

@@ -130,6 +130,27 @@ Row Level Security del `schema.sql`: cualquiera puede crear y leer boletas, nadi
 3. En **Environment Variables** agrega `SUPABASE_URL` y `SUPABASE_ANON_KEY` (si configuraste Supabase).
 4. **Deploy**. Cada push a la rama principal publica una nueva versión, y cada PR tiene su propio link de vista previa.
 
+## Seguridad
+
+Cualquiera puede llamar a la API sin pasar por la app, así que la app no confía en el navegador. Hay tres
+capas, pensadas para seguir funcionando aunque alguien lea este código:
+
+1. **En el borde (Vercel Firewall)**: un límite de peticiones por IP sobre `/api/*`. Un script que intente
+   saturar el guardado o la generación de imágenes recibe `429` antes de llegar a las funciones.
+2. **En la ruta** ([`api/boletas/route.ts`](src/app/api/boletas/route.ts)): solo acepta peticiones de
+   la propia página (`Origin` igual al host), en JSON y pequeñas. Además vuelve a validar y normalizar la
+   boleta, y si la misma boleta ya existe devuelve su link en vez de crear otra fila.
+3. **En la base** ([`schema.sql`](supabase/schema.sql)): Row Level Security (crear y leer, nunca editar
+   ni borrar) y un **fusible**, un trigger que rechaza inserts cuando entran demasiadas boletas por minuto.
+   Frena incluso a quien hable directo con Supabase. Si salta, solo se pausa un momento el guardado de links
+   cortos: armar la boleta y exportar la imagen siguen funcionando.
+
+Además:
+- El navegador nunca habla con Supabase; solo el servidor tiene la llave, y la `service_role` no se usa.
+- Vercel Hobby y Supabase Free no cobran por exceso: en el peor caso se frenan, no llega factura.
+- El ranking no contará boletas sueltas sino **una participación por cuenta** (con login), así que crear
+  muchas boletas no sirve para subir.
+
 ## Agregar portadas
 
 Por ahora cada nominado se muestra con un monograma de oro (sus iniciales) sobre terciopelo. Para poner portadas reales:
@@ -227,16 +248,9 @@ de quién atinó más. Hay **fecha límite real**: el registro tiene que estar p
 4. **Puntaje y ranking**: una vista SQL que compara cada 💰 con `ganadores` (1 punto por acierto;
    ❤️ no suma ni resta; 💰 vacía = 0). Para desempatar, ❤️ acertados y después quién guardó primero.
    Página `/ranking` y, en la boleta de cada quien, sus aciertos marcados.
-5. **Protecciones contra spam y bots** (antes de publicar en grupos abiertos). Lo que ya hay: el navegador
-   nunca habla con Supabase (solo `/api/boletas`), la llave `service_role`/secret no está en ningún lado,
-   Vercel trae protección DDoS en todos los planes y ni Vercel Hobby ni Supabase Free cobran por exceso
-   (en el peor caso se frenan, no llega factura). Pendiente, en este orden:
-   - **Revisar `Origin`** en `/api/boletas` y rechazar lo que no venga del dominio de la app. Frena el uso
-     casual desde otras páginas, no a un script (puede inventar el header): es un filtro, no el candado.
-   - **Fusible en la base**: un trigger que rechace inserts si entraron más de N boletas en el último minuto.
-   - **Límite por IP** con una regla de Vercel Firewall sobre `/api/boletas` (sin código), al subir a Vercel.
-   - **Detector de bots** invisible (Vercel BotID o Cloudflare Turnstile) en "Entrar al ranking", junto con
-     el login. El login es la defensa principal del ranking: una participación por cuenta.
+5. **Protecciones contra spam y bots**: ✅ las tres capas de [Seguridad](#seguridad) (27 nov 2026).
+   Falta el **detector de bots** invisible (Vercel BotID o Cloudflare Turnstile) en "Entrar al ranking",
+   junto con el login.
 
 ## Varios años (para 2027)
 
