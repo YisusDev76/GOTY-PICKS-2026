@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Instrument_Serif, Inter, Silkscreen } from "next/font/google";
+import { Analitica } from "@/components/Analitica";
 import "./globals.css";
 
 // Serif de gala para títulos, Silkscreen para la "voz de videojuego" e Inter para leer.
@@ -41,6 +42,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           Proyecto de fans, sin relación oficial con The Game Awards. Los nombres de juegos pertenecen a
           sus dueños.
         </footer>
+        <Analitica />
       </body>
     </html>
   );

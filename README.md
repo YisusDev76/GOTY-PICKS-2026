@@ -1,5 +1,7 @@
 # GOTY Picks 2026 🏆
 
+**En línea: https://goty-picks-2026.vercel.app**
+
 App web (mobile first) para armar tus predicciones de **The Game Awards 2026** (10 de diciembre de 2026).
 En cada categoría eliges dos cosas:
 
@@ -47,10 +49,13 @@ Al final ves tu boleta en la app y la exportas como imagen lista para Instagram 
 | `next/og` | Genera PNG en el servidor a partir de JSX | La imagen sale igual en cualquier celular, sin depender del navegador |
 | [Supabase](https://supabase.com) | Postgres administrado con API | Plan gratis; solo se usa para los links cortos |
 | [Vercel](https://vercel.com) | Hosting | Plan Hobby gratis, despliega cada push de GitHub |
+| Vercel Web Analytics | Cuenta visitas por página (`components/Analitica.tsx`) | Incluido en Hobby; no usa cookies y no mide en `npm run dev`. Se le quita la query a cada URL para no mandar picks ni nombres |
 
 ### Costo: $0
 
 - **Vercel Hobby**: gratis para proyectos personales. Cubre de sobra un proyecto de portafolio.
+- **Vercel Web Analytics**: el plan Hobby trae una cuota mensual de eventos (visitas) y no tiene forma de
+  pago, así que pasarse no genera factura: en el peor caso se deja de contar.
 - **Supabase Free**: 500 MB de base de datos. Cada boleta pesa ~150 bytes, o sea, millones de boletas.
   Ojo: un proyecto gratis se **pausa tras 1 semana sin actividad**; se reactiva desde el panel.
 - La app **funciona sin Supabase**: si no configuras las variables, simplemente no aparece el botón de link corto.
@@ -205,8 +210,10 @@ Meta: que cada quien guarde su boleta **antes de la gala** y, cuando salgan los 
 de quién atinó más. Hay **fecha límite real**: el registro tiene que estar publicado bastante antes del
 10 de diciembre, porque una boleta que no se guardó en la base no puede entrar al ranking.
 
-1. **Supabase y Vercel funcionando**: crear el proyecto, correr `supabase/schema.sql`, poner las variables
-   en `.env.local` y en Vercel, y publicar. Con esto ya funcionan los links cortos.
+1. ✅ **Supabase y Vercel funcionando** (26 nov 2026): publicada en https://goty-picks-2026.vercel.app con
+   `SUPABASE_URL` y `SUPABASE_ANON_KEY` en Vercel; los links cortos y la imagen funcionan en producción.
+   La integración de Supabase del Marketplace de Vercel **no** se conectó a propósito: crearía otro proyecto
+   y metería la llave `service_role`.
 2. **Login con Supabase Auth** (Google y/o link mágico por correo; nada de contraseñas propias).
    Armar la boleta sigue sin cuenta; el login se pide solo al tocar "Entrar al ranking".
    Usar `@supabase/ssr` (sesión en cookies) y `src/proxy.ts` para refrescarla: en Next 16 el
@@ -250,3 +257,5 @@ No se hace ahora; todo esto se puede agregar después sin romper los links de 20
 
 - Estadísticas de la comunidad ("el 62% apuesta por GTA VI") con una vista SQL sobre `participaciones`.
 - Portadas reales.
+- Dominio propio (~USD 10–15 al año) si la app circula fuera de los grupos propios. `*.vercel.app` sigue
+  funcionando y se puede redirigir, así que no se rompen los links ya compartidos.
