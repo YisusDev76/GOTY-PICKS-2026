@@ -140,6 +140,46 @@ body {
 .giro > :nth-child(5) { animation-delay: -0.3s; }
 .giro > :nth-child(6) { animation-delay: -0.15s; }
 
+/* --- Minijuego de la 404 --- */
+
+/* "CREDIT 03": destello seco al subir de nivel. */
+@keyframes destello {
+  0%, 50% { color: var(--color-marfil); }
+}
+.destello { animation: destello 0.5s steps(1); }
+
+/* El trofeo baja a saltos, como sprite. */
+@keyframes bajar-trofeo {
+  from { transform: translateY(-50vh); }
+}
+.bajar-trofeo { animation: bajar-trofeo 0.8s steps(8); }
+
+/* Lluvia de monedas y corazones: duración y retraso van en línea, por pieza. */
+@keyframes caer {
+  from { transform: translateY(-15vh); }
+  to { transform: translateY(110vh); }
+}
+.caer {
+  animation-name: caer;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+  animation-fill-mode: backwards;
+}
+
+/* Créditos que suben dentro de una ventana con los bordes desvanecidos. */
+@keyframes subir-creditos {
+  from { transform: translateY(14rem); }
+  to { transform: translateY(-100%); }
+}
+.creditos {
+  height: 14rem;
+  overflow: hidden;
+  mask-image: linear-gradient(transparent, #000 20%, #000 80%, transparent);
+}
+.creditos > * { animation: subir-creditos 14s linear infinite; }
+
 @media (prefers-reduced-motion: reduce) {
-  .entrar-der, .entrar-izq, .parpadeo, .giro > * { animation: none; }
+  .entrar-der, .entrar-izq, .parpadeo, .giro > *, .destello, .bajar-trofeo, .creditos > * { animation: none; }
+  .caer { display: none; }
+  .creditos { height: auto; mask-image: none; }
 }

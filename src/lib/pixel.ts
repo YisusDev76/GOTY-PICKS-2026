@@ -81,6 +81,28 @@ const ICONOS = {
       "....oo....",
     ],
   },
+  // Trofeo del minijuego de la 404 (14×16: a 8 px por píxel mide 128 px de alto).
+  trofeo: {
+    colores: { o: "#a8741f", f: "#eab84a", s: "#fff0b8", d: "#c48f2c", m: "#6e4c17" },
+    filas: [
+      "..oooooooooo..",
+      "ooossfffffdooo",
+      "o.osffffffdo.o",
+      "o.osffffffdo.o",
+      ".oosffffffdoo.",
+      "...osffffdo...",
+      "...osffffdo...",
+      "....offfdo....",
+      ".....offo.....",
+      "......fd......",
+      "......fd......",
+      ".....offo.....",
+      "...oooooooo...",
+      "...mmmmmmmm...",
+      "..mmmmmmmmmm..",
+      "..mmmmmmmmmm..",
+    ],
+  },
   // Cursor de menú
   cursor: {
     colores: { x: "#eab84a" },

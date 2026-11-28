@@ -221,6 +221,8 @@ el bloque de exportar (vista previa en marco de oro, placas de formato con curso
 - Fuentes: Instrument Serif, Silkscreen e Inter (SIL Open Font License), incluidas en `src/assets/fonts`
   para la imagen; la app las carga con `next/font`.
 - Iconos de píxel: dibujados para este proyecto (`src/lib/pixel.ts`).
+- Sonidos: sintetizados nota por nota con Web Audio (`src/lib/sonido.ts`), sin archivos de audio.
+- La página 404 esconde algo. Si llegas a verla, no te vayas tan rápido.
 
 ## Backend: hoja de ruta (ranking)
 
