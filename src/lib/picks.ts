@@ -140,8 +140,14 @@ export function tono(texto: string): number {
   return h;
 }
 
-/** Días que faltan para la ceremonia (0 = es hoy, negativo = ya pasó). Se cuenta en hora de México. */
-export function diasParaLaGala(ahora = Date.now()): number {
-  const gala = Date.parse(`${EDICION.fechaCeremonia}T00:00:00-06:00`);
-  return Math.ceil((gala - ahora) / 86_400_000);
+/**
+ * Días que faltan para la ceremonia (0 = es hoy, negativo = ya pasó). Se cuentan días de calendario
+ * en la hora local de quien mira, no horas: el 30 nov dice 10 aunque sea de noche.
+ * Math.round absorbe la hora de más o de menos de un cambio de horario.
+ */
+export function diasParaLaGala(ahora = new Date()): number {
+  const [a, m, d] = EDICION.fechaCeremonia.split("-").map(Number);
+  const hoy = new Date(ahora.getFullYear(), ahora.getMonth(), ahora.getDate());
+  const gala = new Date(a, m - 1, d);
+  return Math.round((gala.getTime() - hoy.getTime()) / 86_400_000);
 }

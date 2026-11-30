@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { CATEGORIAS, categoriasPrincipales, type Nominado } from "@/data/nominados";
 import { limpiarNombre, urlResultado, type Pick } from "@/lib/picks";
 import { IconoPixel } from "./IconoPixel";
+import { HudBar } from "./HudBar";
 import { Portada } from "./Portada";
 
 type Modo = "todas" | "top5" | "top10" | "manual";
@@ -51,11 +52,8 @@ function indicesDeModo(modo: Modo, manual: number[]): number[] {
 
 export function ArmarBoleta({
   inicial,
-  dias,
 }: {
   inicial?: { picks: Pick[]; nombre: string };
-  /** Días para la ceremonia; lo calcula el servidor para no desfasar la hidratación. */
-  dias: number;
 }) {
   const router = useRouter();
   const [estado, setEstado] = useState<Estado>(() =>
@@ -216,111 +214,114 @@ export function ArmarBoleta({
 
   if (estado.paso === "elegir") {
     return (
-      <main className="mx-auto w-full max-w-xl px-4 pt-8 sm:pt-14">
-        <Encabezado dias={dias} />
+      <>
+        <HudBar />
+        <main className="mx-auto w-full max-w-xl px-4 pt-8 sm:pt-14">
+          <Encabezado />
 
-        <section className="mt-12" aria-labelledby="titulo-modo">
-          <h2 id="titulo-modo" className="font-display text-3xl">
-            ¿Cuántas categorías?
-          </h2>
-          {/* Menú de "dificultad": el cursor de píxel marca la opción elegida. */}
-          <ul className="mt-4 border-t border-borde">
-            {MODOS.map((m) => {
-              const activo = estado.modo === m.id;
-              return (
-                <li key={m.id} className="border-b border-borde">
-                  <button
-                    type="button"
-                    onClick={() => actualizar({ modo: m.id })}
-                    aria-pressed={activo}
-                    className={`grid min-h-16 w-full grid-cols-[1.25rem_1fr_auto] items-center gap-x-3 py-3 pr-1 text-left transition-colors focus-visible:bg-oro/10 focus-visible:outline-none ${
-                      activo ? "bg-[linear-gradient(90deg,rgb(234_184_74/0.14),transparent_80%)]" : "hover:bg-white/[0.03]"
-                    }`}
-                  >
-                    <span className="flex justify-center text-base">
-                      {activo && <IconoPixel nombre="cursor" className="parpadeo" />}
-                    </span>
-                    <span>
-                      <span className={`block font-display text-2xl leading-tight ${activo ? "" : "text-marfil/75"}`}>
-                        {m.titulo}
-                      </span>
-                      <span className="block text-sm text-tenue">{m.detalle}</span>
-                    </span>
-                    <span className={`font-pixel text-2xl ${activo ? "text-oro" : "text-tenue/60"}`}>
-                      {m.cuantas}
-                    </span>
-                  </button>
-                </li>
-              );
-            })}
-          </ul>
-
-          {estado.modo === "manual" && (
-            <ul className="mt-4 divide-y divide-borde border-y border-borde">
-              {CATEGORIAS.map((c, i) => {
-                const marcada = estado.manual.includes(i);
+          <section className="mt-12" aria-labelledby="titulo-modo">
+            <h2 id="titulo-modo" className="font-display text-3xl">
+              ¿Cuántas categorías?
+            </h2>
+            {/* Menú de "dificultad": el cursor de píxel marca la opción elegida. */}
+            <ul className="mt-4 border-t border-borde">
+              {MODOS.map((m) => {
+                const activo = estado.modo === m.id;
                 return (
-                  <li key={c.id}>
-                    <label className="flex min-h-12 cursor-pointer items-center gap-3 px-1 py-2">
-                      <input
-                        type="checkbox"
-                        className="size-5 accent-[var(--color-oro)]"
-                        checked={marcada}
-                        onChange={() =>
-                          actualizar({
-                            manual: marcada ? estado.manual.filter((x) => x !== i) : [...estado.manual, i],
-                          })
-                        }
-                      />
-                      <span>{c.nombre}</span>
-                    </label>
+                  <li key={m.id} className="border-b border-borde">
+                    <button
+                      type="button"
+                      onClick={() => actualizar({ modo: m.id })}
+                      aria-pressed={activo}
+                      className={`grid min-h-16 w-full grid-cols-[1.25rem_1fr_auto] items-center gap-x-3 py-3 pr-1 text-left transition-colors focus-visible:bg-oro/10 focus-visible:outline-none ${
+                        activo ? "bg-[linear-gradient(90deg,rgb(234_184_74/0.14),transparent_80%)]" : "hover:bg-white/[0.03]"
+                      }`}
+                    >
+                      <span className="flex justify-center text-base">
+                        {activo && <IconoPixel nombre="cursor" className="parpadeo" />}
+                      </span>
+                      <span>
+                        <span className={`block font-display text-2xl leading-tight ${activo ? "" : "text-marfil/75"}`}>
+                          {m.titulo}
+                        </span>
+                        <span className="block text-sm text-tenue">{m.detalle}</span>
+                      </span>
+                      <span className={`font-pixel text-2xl ${activo ? "text-oro" : "text-tenue/60"}`}>
+                        {m.cuantas}
+                      </span>
+                    </button>
                   </li>
                 );
               })}
             </ul>
-          )}
-        </section>
 
-        <section className="mt-12" aria-labelledby="titulo-nombre">
-          <h2 id="titulo-nombre" className="font-display text-3xl">
-            ¿Cómo te llamas?
-          </h2>
-          <p className="mt-1 text-sm text-tenue">Opcional. Sale en tu imagen como “Los picks de …”.</p>
-          {/* Como capturar tu nombre en la tabla de récords: P1 y una línea. */}
-          <label className="mt-4 flex items-baseline gap-3 border-b-2 border-borde pb-1 transition-colors focus-within:border-oro">
-            <span className="font-pixel text-base text-oro">P1</span>
-            <input
-              type="text"
-              value={estado.nombre}
-              maxLength={30}
-              onChange={(e) => actualizar({ nombre: e.target.value })}
-              onBlur={() => actualizar({ nombre: limpiarNombre(estado.nombre) })}
-              placeholder="Tu nombre"
-              aria-label="Tu nombre (opcional)"
-              className="min-w-0 flex-1 bg-transparent font-display text-3xl placeholder:text-tenue/50 focus:outline-none"
-            />
-          </label>
-        </section>
+            {estado.modo === "manual" && (
+              <ul className="mt-4 divide-y divide-borde border-y border-borde">
+                {CATEGORIAS.map((c, i) => {
+                  const marcada = estado.manual.includes(i);
+                  return (
+                    <li key={c.id}>
+                      <label className="flex min-h-12 cursor-pointer items-center gap-3 px-1 py-2">
+                        <input
+                          type="checkbox"
+                          className="size-5 accent-[var(--color-oro)]"
+                          checked={marcada}
+                          onChange={() =>
+                            actualizar({
+                              manual: marcada ? estado.manual.filter((x) => x !== i) : [...estado.manual, i],
+                            })
+                          }
+                        />
+                        <span>{c.nombre}</span>
+                      </label>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </section>
 
-        <BarraInferior>
-          <button
-            type="button"
-            disabled={indices.length === 0}
-            onClick={() => {
-              // Retoma en la primera categoría sin terminar (o en la última si ya están todas).
-              const pendiente = indices.findIndex((i) => !estaCompleta(i));
-              setDireccion("der");
-              actualizar({ paso: "boleta", actual: pendiente === -1 ? ultima : pendiente });
-              window.scrollTo({ top: 0 });
-            }}
-            className="boton-oro chaflan w-full px-6 py-4 [--corte:10px]"
-          >
-            {indices.length === 0
-              ? "Elige al menos una categoría"
-              : `Armar mi boleta (${indices.length} ${indices.length === 1 ? "categoría" : "categorías"})`}
-          </button>
-        </BarraInferior>
-      </main>
+          <section className="mt-12" aria-labelledby="titulo-nombre">
+            <h2 id="titulo-nombre" className="font-display text-3xl">
+              ¿Cómo te llamas?
+            </h2>
+            <p className="mt-1 text-sm text-tenue">Opcional. Sale en tu imagen como “Los picks de …”.</p>
+            {/* Como capturar tu nombre en la tabla de récords: P1 y una línea. */}
+            <label className="mt-4 flex items-baseline gap-3 border-b-2 border-borde pb-1 transition-colors focus-within:border-oro">
+              <span className="font-pixel text-base text-oro">P1</span>
+              <input
+                type="text"
+                value={estado.nombre}
+                maxLength={30}
+                onChange={(e) => actualizar({ nombre: e.target.value })}
+                onBlur={() => actualizar({ nombre: limpiarNombre(estado.nombre) })}
+                placeholder="Tu nombre"
+                aria-label="Tu nombre (opcional)"
+                className="min-w-0 flex-1 bg-transparent font-display text-3xl placeholder:text-tenue/50 focus:outline-none"
+              />
+            </label>
+          </section>
+
+          <BarraInferior>
+            <button
+              type="button"
+              disabled={indices.length === 0}
+              onClick={() => {
+                // Retoma en la primera categoría sin terminar (o en la última si ya están todas).
+                const pendiente = indices.findIndex((i) => !estaCompleta(i));
+                setDireccion("der");
+                actualizar({ paso: "boleta", actual: pendiente === -1 ? ultima : pendiente });
+                window.scrollTo({ top: 0 });
+              }}
+              className="boton-oro chaflan w-full px-6 py-4 [--corte:10px]"
+            >
+              {indices.length === 0
+                ? "Elige al menos una categoría"
+                : `Armar mi boleta (${indices.length} ${indices.length === 1 ? "categoría" : "categorías"})`}
+            </button>
+          </BarraInferior>
+        </main>
+      </>
     );
   }
 
@@ -545,54 +546,26 @@ function TarjetaNominado({
   );
 }
 
-function Encabezado({ dias }: { dias: number }) {
+function Encabezado() {
   return (
     <header>
       {/*
-        Logo + título del mismo alto: la estatuilla (15 píxeles de alto, a 8 px por píxel en móvil
-        y 10 px en escritorio) y al lado GOTY / Picks / 2026. Si cambia un tamaño, recalcular el otro:
-        2 líneas × 0,85 × letra + 8 px + "2026" ≈ alto de la estatuilla.
+        Estatuilla a 5 px por píxel (10×15 → 50×75) y al lado GOTY / Picks a 40 px × 0,95 = 76 px de alto:
+        miden lo mismo. Si cambia un tamaño, recalcular el otro. El -mb del título baja "Picks" lo que
+        ocupan los descendentes de la serif, para que su base quede a ras del pedestal.
       */}
-      {/* Medido con las fuentes: logo + título + contador caben desde 320 px de ancho (gap de 12 px ahí). */}
-      <div className="flex items-center gap-4 max-[359px]:gap-3 sm:gap-6">
-        <IconoPixel nombre="estatuilla" className="shrink-0 text-[120px] sm:text-[150px]" />
-        {/* La fusión en el propio título: serif de gala + año en píxel. */}
-        <h1 className="font-display text-[3.25rem] leading-[0.85] tracking-tight sm:text-[4rem]">
-          <span className="block">GOTY</span> <span className="block">Picks</span>{" "}
-          <span className="texto-oro mt-2 block font-pixel text-2xl leading-none tracking-normal sm:text-[2rem]">
-            2026
-          </span>
+      <div className="flex items-end gap-3">
+        <IconoPixel nombre="estatuilla" className="text-[75px]" />
+        <h1 className="-mb-[5px] font-display text-[40px] leading-[0.95] tracking-tight text-marfil">
+          <span className="block">GOTY</span> <span className="block">Picks</span>
         </h1>
-        <CuentaRegresiva dias={dias} />
       </div>
-      <p className="mt-6 max-w-[34ch] text-lg leading-relaxed text-marfil/85">
-        En cada categoría marca <IconoPixel nombre="corazon" titulo="corazón" className="mx-0.5 align-[-0.1em]" /> al
-        que quieres que gane y <IconoPixel nombre="moneda" titulo="moneda" className="mx-0.5 align-[-0.1em]" /> al que
-        crees que va a ganar. Al final te llevas tu boleta como imagen para Instagram.
+      <p className="mt-6 text-lg leading-relaxed text-marfil/85">
+        Marca <IconoPixel nombre="corazon" titulo="corazón" className="mx-0.5 align-[-0.1em]" /> el que quieres
+        que gane y <IconoPixel nombre="moneda" titulo="moneda" className="mx-0.5 align-[-0.1em]" /> el que crees
+        que va a ganar.
       </p>
     </header>
-  );
-}
-
-/**
- * Contador de arcade a la derecha del logo: se lee de arriba abajo ("Gala en / 11 / días").
- * Después de la gala desaparece.
- */
-function CuentaRegresiva({ dias }: { dias: number }) {
-  if (dias < 0) return null;
-  const [arriba, numero, abajo] = dias === 0 ? ["La gala", "Hoy", "10 dic"] : ["Gala en", String(dias), dias === 1 ? "día" : "días"];
-  const frase =
-    dias === 0 ? "La gala es hoy, 10 de diciembre." : `Faltan ${dias} ${abajo} para la gala del 10 de diciembre.`;
-  return (
-    <p className="ml-auto flex flex-col items-end text-right font-pixel leading-none">
-      <span className="sr-only">{frase}</span>
-      <span aria-hidden className="text-base text-tenue">{arriba}</span>
-      {/* "HOY" es más ancho que dos cifras: va más chico para no desbordar en móvil. */}
-      <span aria-hidden className={`texto-oro mt-2 ${dias === 0 ? "text-[2rem] sm:text-5xl" : "text-5xl sm:text-[4rem]"}`}>
-        {numero}
-      </span>
-      <span aria-hidden className="mt-2 text-base text-oro">{abajo}</span>
-    </p>
   );
 }
 
