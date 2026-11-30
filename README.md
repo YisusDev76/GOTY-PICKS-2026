@@ -15,6 +15,7 @@ Al final ves tu boleta en la app y la exportas como imagen lista para Instagram 
 ## Cómo funciona
 
 1. **Eliges cuántas categorías**: las 5 principales, las 10 principales, todas (30) o manual.
+   Arriba, una barra de HUD cuenta los días que faltan para la gala como una barra de vida.
    - **Las 5**: Banda Sonora, Narrativa, Más Esperado, Acción/Aventura y Juego del Año.
    - **Las 10**: esas 5 más Actuación, Dirección de Arte, Indie, Acción y Dirección.
    Siempre salen en el orden de la gala, con Juego del Año al final. Cuáles entran lo decide `principal` en
@@ -69,17 +70,22 @@ src/
     juegos.ts              ← Catálogo de juegos y sus portadas, compartido entre años
     tipos.ts               ← Tipos: Juego, Nominado, Categoria, Edicion
     nominados.ts           ← La edición vigente: lo que importa el resto de la app
-  lib/picks.ts             ← Tipos y codificación de la boleta en la URL
+  lib/picks.ts             ← Tipos, codificación de la boleta en la URL y días para la gala
   lib/supabase.ts          ← Cliente de Supabase (solo servidor)
-  lib/pixel.ts             ← Iconos en pixel art (corazón, moneda, cursor) para la app y la imagen
+  lib/pixel.ts             ← Pixel art a mano: corazón, moneda, cursor, la estatuilla y los dígitos 0–9
+  lib/imagen.tsx           ← Piezas de next/og compartidas por la imagen de Instagram y la vista previa
   components/
     ArmarBoleta.tsx        ← Pasos 1 y 2: elegir categorías y marcar ❤️/💰 (Client Component)
+    HudBar.tsx             ← Barra fija de arriba con la cuenta regresiva a la gala
+    AnioPixel.tsx          ← El año de la edición en dígitos de píxel que se arman bloque a bloque
     IconoPixel.tsx         ← Dibuja un icono de lib/pixel.ts como SVG
     Portada.tsx            ← Portada del juego, o monograma de oro si no hay imagen
     VistaBoleta.tsx        ← La boleta en la app
     Exportar.tsx           ← Vista previa de la imagen + compartir / descargar / link corto
   app/
     page.tsx               ← "/"
+    opengraph-image.tsx    ← Vista previa del sitio al compartir el link (WhatsApp, X...)
+    icon.svg, apple-icon.png, favicon.ico ← La estatuilla sobre el terciopelo
     resultado/page.tsx     ← "/resultado?p=...&n=..."
     b/[id]/page.tsx        ← "/b/<id>" boleta guardada en Supabase
     api/imagen/route.tsx   ← GET  → PNG para Instagram
@@ -187,16 +193,23 @@ Una gala gamer: la elegancia de una noche de premios con alma de 8 bits, sin pon
 
 - **Color** (tokens en `src/app/globals.css`): terciopelo índigo `#120e2a`, oro `#eab84a` (con brillo
   `#fbe3a1` y sombra `#a8741f`), marfil `#f4ead6` para el texto y rojo `#e8173f` para ❤️.
-  La imagen de `/api/imagen` repite estos valores a mano (Satori no lee CSS): si cambias uno, cambia ambos.
+  Las imágenes de next/og (`src/lib/imagen.tsx`: la de Instagram y la vista previa del sitio) repiten estos
+  valores a mano porque Satori no lee CSS: si cambias uno, cambia ambos.
 - **Tipografía**: Instrument Serif para títulos, Inter para leer y Silkscreen **solo** para la "voz de
-  videojuego" (cursor, P1, cuenta regresiva, el "2026"). Silkscreen se ve nítida en múltiplos de 8 px.
-- **Lo memorable son los píxeles**: iconos de corazón y moneda dibujados a mano (`lib/pixel.ts`), el cursor
-  del menú y el sombreado a tramas de las portadas. Todo lo demás se queda sobrio.
+  videojuego" (cursor, P1, el HUD, contadores). Silkscreen se ve nítida en múltiplos de 8 px.
+- **Lo memorable son los píxeles**: iconos de corazón y moneda dibujados a mano (`lib/pixel.ts`), la
+  estatuilla del logo, los dígitos del año, el cursor del menú y el sombreado a tramas de las portadas.
+  Todo lo demás se queda sobrio. Cada dibujo se usa a un múltiplo exacto de su tamaño para que no se vea
+  borroso: la estatuilla y el año van a 3 px por píxel.
+- **Movimiento**: poco y en seco (`steps()`, nada de fundidos), y todo se apaga con `prefers-reduced-motion`.
+  En la portada hay tres cosas animadas: el cursor que parpadea, el último segmento del HUD que late y el
+  año que se arma cada 12 s.
 - **Utilidades propias**: `boton-oro`, `chaflan` (esquinas en diagonal, tamaño con `--corte`),
   `marco` + `marco-dentro` (filete de oro), `perforado` (línea de corte) y `texto-oro`.
 
-Ya tienen este estilo: la portada de respaldo, la pantalla de inicio, la boleta en `/resultado` y `/b/<id>`,
-el bloque de exportar (vista previa en marco de oro, placas de formato con cursor) y la imagen para Instagram.
+Ya tienen este estilo: la portada de respaldo, la pantalla de inicio (HUD + encabezado en una fila), la boleta en `/resultado` y `/b/<id>`,
+el bloque de exportar (vista previa en marco de oro, placas de formato con cursor), la imagen para Instagram,
+la vista previa del sitio y el favicon.
 
 ### Pendientes de diseño (en orden de prioridad)
 
@@ -214,6 +227,18 @@ el bloque de exportar (vista previa en marco de oro, placas de formato con curso
      sólido con `perforado` arriba en vez del `border-t`, para que se lea como el talón de la boleta.
    - Footer: agregar un link discreto a GitHub en la misma línea del aviso ("hecho por YisusDev76 · código").
    - ✅ Imagen exportada (`api/imagen/route.tsx`): el logo y el dominio del sitio van junto a "GOTY Picks 2026".
+
+## Versiones
+
+Cada versión tiene su etiqueta en git (`git show v1.3.0`).
+
+- **v1.3.0** (30 nov 2026): barra de HUD con la cuenta regresiva ("Faltan N días" y 14 segmentos de
+  barra de vida); encabezado en una fila con la estatuilla, "GOTY Picks" y el año en pixel art que se arma
+  bloque a bloque cada 12 s (sale de la edición vigente: en 2027 dirá 2027 solo). Favicon, apple-icon y
+  vista previa del sitio con la estatuilla. Esquema de `ganadores` y `admins` en `schema.sql` (aún sin usar).
+- **v1.2.0** (28 nov 2026): página 404 con el minijuego "INSERT COIN".
+- **v1.1.0** (27 nov 2026): protecciones contra spam y Web Analytics.
+- **v1.0.0** (26 nov 2026): primera versión pública, con el orden de categorías de 2026 congelado.
 
 ## Créditos
 
