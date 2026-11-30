@@ -47,3 +47,43 @@ end $$;
 drop trigger if exists fusible_boletas on public.boletas;
 create trigger fusible_boletas before insert on public.boletas
   for each row execute function public.fusible_boletas();
+
+-- ---------------------------------------------------------------------------------------------------------
+-- Ganadores (para el ranking). Se puede volver a correr: no rompe nada si ya existe.
+-- Cualquiera los lee; solo los escribe quien esté en `admins`, desde /admin con su sesión (rol authenticated).
+-- Para hacerte admin, una vez que hayas entrado con tu cuenta (Authentication > Users te da el id):
+--   insert into public.admins values ('<tu-uuid>');
+
+create table if not exists public.admins (
+  usuario_id uuid primary key references auth.users (id) on delete cascade
+);
+-- Sin grants ni políticas: nadie la lee ni la edita con las llaves públicas, solo desde el SQL Editor.
+alter table public.admins enable row level security;
+
+-- security definer: lee `admins` aunque quien pregunta no tenga permiso sobre esa tabla.
+create or replace function public.es_admin() returns boolean
+language sql stable security definer set search_path = '' as $$
+  select exists (select 1 from public.admins where usuario_id = auth.uid());
+$$;
+revoke all on function public.es_admin() from public;
+grant execute on function public.es_admin() to anon, authenticated;
+
+-- Una fila por categoría. `categoria` y `nominado` son posiciones en src/data/ediciones/2026.ts, las mismas
+-- del `codigo` de las boletas (un carácter base36, por eso 0–35). Corregir un ganador = upsert.
+create table if not exists public.ganadores (
+  categoria    smallint primary key check (categoria between 0 and 35),
+  nominado     smallint not null check (nominado between 0 and 35),
+  anunciado_en timestamptz not null default now()
+);
+
+grant select on public.ganadores to anon, authenticated;
+grant insert, update, delete on public.ganadores to authenticated;
+alter table public.ganadores enable row level security;
+
+drop policy if exists "leer ganadores" on public.ganadores;
+create policy "leer ganadores" on public.ganadores
+  for select to anon, authenticated using (true);
+
+drop policy if exists "admin carga ganadores" on public.ganadores;
+create policy "admin carga ganadores" on public.ganadores
+  for all to authenticated using (public.es_admin()) with check (public.es_admin());

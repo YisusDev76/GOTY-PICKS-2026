@@ -213,8 +213,7 @@ el bloque de exportar (vista previa en marco de oro, placas de formato con curso
    - La barra usa `bg-fondo/95 backdrop-blur`, el efecto vidrio que queremos evitar. Pasarla a terciopelo
      sólido con `perforado` arriba en vez del `border-t`, para que se lea como el talón de la boleta.
    - Footer: agregar un link discreto a GitHub en la misma línea del aviso ("hecho por YisusDev76 · código").
-   - Imagen exportada (`api/imagen/route.tsx`): sumar la URL del sitio junto a "GOTY Picks 2026"; hoy quien
-     ve una historia no tiene cómo llegar a la app.
+   - ✅ Imagen exportada (`api/imagen/route.tsx`): el logo y el dominio del sitio van junto a "GOTY Picks 2026".
 
 ## Créditos
 
@@ -246,7 +245,17 @@ de quién atinó más. Hay **fecha límite real**: el registro tiene que estar p
    - `participaciones`: una por usuario (`usuario_id`, `codigo`, `actualizada_en`). Se puede editar
      **solo hasta la hora de cierre**, y eso lo hace cumplir una política de RLS con `now() < cierre`,
      no la app. Hay que confirmar la hora de inicio de la gala.
-   - `ganadores`: `categoria` y `nominado`; solo los carga el admin (desde el SQL Editor alcanza).
+   - ✅ `ganadores` y `admins` (esquema en `schema.sql`): una fila por categoría (`categoria` = la posición
+     en `CATEGORIAS`, el mismo índice del `codigo`) con su `nominado`. Cualquiera la lee, y solo escribe
+     quien esté en `admins` (`es_admin()` en la RLS). `boletas` no cambia: es solo para links cortos y el
+     ranking lee `participaciones`.
+   - **Cómo se cargan**: en `/admin`, una página que solo ve el admin (a los demás les da 404). La noche de
+     la gala tocas el ganador de cada categoría desde el celular y el ranking se actualiza solo. Si falla,
+     de respaldo queda una chuleta SQL (una línea por nominado) para el SQL Editor. Nada de scraping: las
+     páginas cambian justo esa noche. Tampoco en código: serían ~30 deploys y los ganadores quedarían en el
+     repo antes de revisarlos. Al terminar la gala sí se pueden congelar en `ediciones/2026.ts` como historial.
+   - **Cierre**: al inicio del **pre-show**, porque ahí ya se entregan premios (falta confirmar la hora).
+   - **Ensayo** el 8–9 dic en producción con ganadores falsos; después, `delete from public.ganadores`.
 4. **Puntaje y ranking**: una vista SQL que compara cada 💰 con `ganadores` (1 punto por acierto;
    ❤️ no suma ni resta; 💰 vacía = 0). Para desempatar, ❤️ acertados y después quién guardó primero.
    Página `/ranking` y, en la boleta de cada quien, sus aciertos marcados.

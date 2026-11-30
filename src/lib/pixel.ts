@@ -103,6 +103,28 @@ const ICONOS = {
       "..mmmmmmmmmm..",
     ],
   },
+  // Logo: estatuilla abrazando un corazón (10×15: usarla a 30, 45 o 60 px de alto para que cada píxel caiga exacto).
+  // El favicon (src/app/icon.svg, favicon.ico, apple-icon.png) es este mismo dibujo sobre el fondo índigo.
+  estatuilla: {
+    colores: { f: "#eab84a", s: "#fff0b8", c: "#c48f2c", o: "#a8741f", g: "#6e4c17", r: "#e8173f", h: "#ff8aa0", d: "#a10e2c" },
+    filas: [
+      "...sfff...",
+      "...sffc...",
+      "...fccc...",
+      "....fc....",
+      ".ffffffff.",
+      ".frrffrrf.",
+      ".frhrrrrf.",
+      ".srrrrrdc.",
+      "..frrrdf..",
+      "...frdc...",
+      "...sffc...",
+      "...f..c...",
+      ".oooooooo.",
+      "gggggggggg",
+      "gggggggggg",
+    ],
+  },
   // Cursor de menú
   cursor: {
     colores: { x: "#eab84a" },

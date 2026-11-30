@@ -7,7 +7,8 @@ de cine ni de los Óscar, y tampoco algo rígido o formal. Evitar el look "dark 
 (manchas de degradado, tarjetas redondeadas idénticas, botones-pastilla, morado de acento).
 
 - **Color**: los tokens de `src/app/globals.css` (terciopelo índigo, oro con brillo y sombra, marfil, rojo ❤️).
-  `src/app/api/imagen/route.tsx` repite los valores a mano porque Satori no lee CSS: cambiar ambos a la vez.
+  `src/lib/imagen.tsx` (imágenes de next/og: boleta de Instagram y vista previa de la portada) repite los valores
+  a mano porque Satori no lee CSS: cambiar ambos a la vez.
 - **Tipografía**: `font-display` (Instrument Serif) para títulos, Inter para leer, `font-pixel`
   (Silkscreen) solo para la "voz de videojuego" (cursor, P1, contadores, "2026"), en múltiplos de 8 px.
 - **Lo memorable son los píxeles** (`src/lib/pixel.ts` + `IconoPixel`): iconos de corazón, moneda y cursor,

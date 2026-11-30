@@ -216,7 +216,7 @@ export function ArmarBoleta({
 
   if (estado.paso === "elegir") {
     return (
-      <main className="mx-auto w-full max-w-xl px-4 pt-10 sm:pt-16">
+      <main className="mx-auto w-full max-w-xl px-4 pt-8 sm:pt-14">
         <Encabezado dias={dias} />
 
         <section className="mt-12" aria-labelledby="titulo-modo">
@@ -546,29 +546,53 @@ function TarjetaNominado({
 }
 
 function Encabezado({ dias }: { dias: number }) {
-  const cuenta =
-    dias > 1 ? `Faltan ${dias} días para la gala` : dias === 1 ? "La gala es mañana" : dias === 0 ? "La gala es hoy" : null;
   return (
     <header>
-      {/* La fusión en el propio título: serif de gala + año en píxel. */}
-      <h1 className="font-display text-[4.5rem] leading-[0.85] tracking-tight sm:text-8xl">
-        GOTY Picks
-        <span className="texto-oro mt-3 block font-pixel text-[2rem] leading-none tracking-normal sm:text-[3rem]">
-          2026
-        </span>
-      </h1>
+      {/*
+        Logo + título del mismo alto: la estatuilla (15 píxeles de alto, a 8 px por píxel en móvil
+        y 10 px en escritorio) y al lado GOTY / Picks / 2026. Si cambia un tamaño, recalcular el otro:
+        2 líneas × 0,85 × letra + 8 px + "2026" ≈ alto de la estatuilla.
+      */}
+      {/* Medido con las fuentes: logo + título + contador caben desde 320 px de ancho (gap de 12 px ahí). */}
+      <div className="flex items-center gap-4 max-[359px]:gap-3 sm:gap-6">
+        <IconoPixel nombre="estatuilla" className="shrink-0 text-[120px] sm:text-[150px]" />
+        {/* La fusión en el propio título: serif de gala + año en píxel. */}
+        <h1 className="font-display text-[3.25rem] leading-[0.85] tracking-tight sm:text-[4rem]">
+          <span className="block">GOTY</span> <span className="block">Picks</span>{" "}
+          <span className="texto-oro mt-2 block font-pixel text-2xl leading-none tracking-normal sm:text-[2rem]">
+            2026
+          </span>
+        </h1>
+        <CuentaRegresiva dias={dias} />
+      </div>
       <p className="mt-6 max-w-[34ch] text-lg leading-relaxed text-marfil/85">
         En cada categoría marca <IconoPixel nombre="corazon" titulo="corazón" className="mx-0.5 align-[-0.1em]" /> al
         que quieres que gane y <IconoPixel nombre="moneda" titulo="moneda" className="mx-0.5 align-[-0.1em]" /> al que
         crees que va a ganar. Al final te llevas tu boleta como imagen para Instagram.
       </p>
-      {cuenta && (
-        <p className="mt-5 flex flex-wrap items-baseline gap-x-2">
-          <span className="font-pixel text-base text-oro">{cuenta}</span>
-          <span className="text-sm text-tenue">El 10 de diciembre se entregan los premios.</span>
-        </p>
-      )}
     </header>
+  );
+}
+
+/**
+ * Contador de arcade a la derecha del logo: se lee de arriba abajo ("Gala en / 11 / días").
+ * Después de la gala desaparece.
+ */
+function CuentaRegresiva({ dias }: { dias: number }) {
+  if (dias < 0) return null;
+  const [arriba, numero, abajo] = dias === 0 ? ["La gala", "Hoy", "10 dic"] : ["Gala en", String(dias), dias === 1 ? "día" : "días"];
+  const frase =
+    dias === 0 ? "La gala es hoy, 10 de diciembre." : `Faltan ${dias} ${abajo} para la gala del 10 de diciembre.`;
+  return (
+    <p className="ml-auto flex flex-col items-end text-right font-pixel leading-none">
+      <span className="sr-only">{frase}</span>
+      <span aria-hidden className="text-base text-tenue">{arriba}</span>
+      {/* "HOY" es más ancho que dos cifras: va más chico para no desbordar en móvil. */}
+      <span aria-hidden className={`texto-oro mt-2 ${dias === 0 ? "text-[2rem] sm:text-5xl" : "text-5xl sm:text-[4rem]"}`}>
+        {numero}
+      </span>
+      <span aria-hidden className="mt-2 text-base text-oro">{abajo}</span>
+    </p>
   );
 }
 

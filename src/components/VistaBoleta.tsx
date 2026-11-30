@@ -26,7 +26,11 @@ export function VistaBoleta({ picks, nombre, folio }: { picks: Pick[]; nombre: s
   return (
     <section className="marco chaflan [--corte:16px]">
       <div className="marco-dentro chaflan px-5 pb-5 pt-6 [--corte:15.6px] sm:px-8">
-        <p className="font-pixel text-base text-oro">GOTY Picks 2026</p>
+        {/* Membrete: el logo (el mismo del favicon) a 2 px por píxel. */}
+        <p className="flex items-center gap-3 font-pixel text-base text-oro">
+          <IconoPixel nombre="estatuilla" className="text-[30px]" />
+          GOTY Picks 2026
+        </p>
         {/* El nombre en oro foil: es el "homenajeado" de la boleta. */}
         <h1 className="mt-2 font-display text-4xl leading-[0.95] tracking-tight text-balance sm:text-5xl">
           {nombre && <span className="block text-xl italic text-tenue sm:text-2xl">Los picks de</span>}
