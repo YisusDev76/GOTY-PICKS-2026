@@ -34,5 +34,10 @@ export type Edicion = {
   nombre: string;
   /** Fecha de la gala, AAAA-MM-DD. */
   fechaCeremonia: string;
+  /**
+   * Inicio del pre-show, con zona horaria (ej. "2026-12-10T16:00:00-08:00"). Ahí se entregan los primeros
+   * premios: desde ese momento se cierran las participaciones y se empieza a mostrar el puntaje.
+   */
+  inicioPreshow: string;
   categorias: Categoria[];
 };

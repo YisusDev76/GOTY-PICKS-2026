@@ -23,6 +23,9 @@ export const EDICION_2026 = {
   anio: 2026,
   nombre: "The Game Awards 2026",
   fechaCeremonia: "2026-12-10",
+  // TODO confirmar la hora oficial del pre-show en thegameawards.com. Mejor temprano que tarde: cierra las
+  // participaciones y abre el puntaje.
+  inicioPreshow: "2026-12-10T16:00:00-08:00",
   categorias: [
     {
       id: "actuacion",

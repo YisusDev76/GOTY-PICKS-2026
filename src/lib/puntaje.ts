@@ -1,0 +1,99 @@
+import { CATEGORIAS, categoriasPrincipales } from "@/data/nominados";
+import type { Pick } from "./picks";
+
+/**
+ * Puntaje de una boleta contra los ganadores ya anunciados. Funciones puras: las usan la boleta
+ * (aciertos marcados) y /ranking.
+ *
+ * Reglas:
+ *  - 1 punto por cada 💰 que acierta. ❤️ no suma ni resta; una 💰 vacía vale 0.
+ *  - Desempate: más ❤️ acertados y, si siguen empatados, quien guardó su boleta final antes.
+ *
+ * Se calcula aquí y no en una vista SQL a propósito: el `codigo` ya se lee con `decodificar()` y las
+ * ligas salen de `principal`, que puede cambiar. Copiar las dos cosas en SQL las desincronizaría.
+ */
+
+/** Ganador de cada categoría ya anunciada: índice de la categoría → índice del nominado. */
+export type Ganadores = ReadonlyMap<number, number>;
+
+export type Puntaje = {
+  /** 💰 acertadas: los puntos. */
+  bet: number;
+  /** ❤️ acertados: primer desempate. */
+  fav: number;
+  /** Categorías de la boleta (o de la liga) que ya tienen ganador. */
+  anunciadas: number;
+  /** Categorías de la boleta (o de la liga) en total. */
+  total: number;
+};
+
+/** Puntaje de `picks`, contando solo las categorías de `cats` si se da (una liga). */
+export function puntuar(picks: Pick[], ganadores: Ganadores, cats?: ReadonlySet<number>): Puntaje {
+  const p: Puntaje = { bet: 0, fav: 0, anunciadas: 0, total: 0 };
+  for (const { cat, fav, bet } of picks) {
+    if (cats && !cats.has(cat)) continue;
+    p.total++;
+    const ganador = ganadores.get(cat);
+    if (ganador === undefined) continue;
+    p.anunciadas++;
+    if (bet === ganador) p.bet++;
+    if (fav === ganador) p.fav++;
+  }
+  return p;
+}
+
+export type IdLiga = "5" | "10" | "todas";
+
+export type Liga = {
+  id: IdLiga;
+  nombre: string;
+  /** Índices en CATEGORIAS de las categorías que juegan en esta liga. */
+  cats: ReadonlySet<number>;
+};
+
+const indices = (cats: typeof CATEGORIAS) => new Set(cats.map((c) => CATEGORIAS.indexOf(c)));
+
+/**
+ * Las ligas del ranking. Quien marcó Las 5 compite contra quien marcó Las 5, y quien marcó todo compite
+ * en las tres, cada una contando solo sus categorías.
+ */
+export const LIGAS: Liga[] = [
+  { id: "5", nombre: "Las 5", cats: indices(categoriasPrincipales(5)) },
+  { id: "10", nombre: "Las 10", cats: indices(categoriasPrincipales(10)) },
+  { id: "todas", nombre: "Todas", cats: indices(CATEGORIAS) },
+];
+
+/** Una boleta entra a una liga si tiene algún pick (❤️ o 💰) en cada una de sus categorías. */
+export function entraEnLiga(picks: Pick[], liga: Liga): boolean {
+  const tiene = new Set(picks.map((p) => p.cat));
+  for (const c of liga.cats) if (!tiene.has(c)) return false;
+  return true;
+}
+
+export type Participante = {
+  alias: string;
+  picks: Pick[];
+  /** Cuándo guardó su boleta final (ISO). Gana el desempate quien lo hizo antes. */
+  actualizadaEn: string;
+};
+
+export type FilaRanking = {
+  posicion: number;
+  alias: string;
+  puntaje: Puntaje;
+};
+
+/** Ranking de una liga: solo quienes entran en ella, ordenados por 💰, luego ❤️, luego quien guardó antes. */
+export function ranking(participantes: Participante[], liga: Liga, ganadores: Ganadores): FilaRanking[] {
+  return participantes
+    .filter((p) => entraEnLiga(p.picks, liga))
+    .map((p) => ({ alias: p.alias, cuando: Date.parse(p.actualizadaEn), puntaje: puntuar(p.picks, ganadores, liga.cats) }))
+    .sort(
+      (a, b) =>
+        b.puntaje.bet - a.puntaje.bet ||
+        b.puntaje.fav - a.puntaje.fav ||
+        a.cuando - b.cuando ||
+        a.alias.localeCompare(b.alias),
+    )
+    .map(({ alias, puntaje }, i) => ({ posicion: i + 1, alias, puntaje }));
+}

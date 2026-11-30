@@ -87,3 +87,37 @@ create policy "leer ganadores" on public.ganadores
 drop policy if exists "admin carga ganadores" on public.ganadores;
 create policy "admin carga ganadores" on public.ganadores
   for all to authenticated using (public.es_admin()) with check (public.es_admin());
+
+-- ---------------------------------------------------------------------------------------------------------
+-- Perfiles y participaciones (para el ranking, v1.4.0). Se puede volver a correr: no rompe nada si ya existe.
+-- Una participación por cuenta: crear muchas boletas no sirve para subir en el ranking.
+-- Aquí van solo la estructura y la lectura pública (el ranking es público). Crear y editar (solo hasta el
+-- cierre, `now() < cierre` en la política) llegan con el login, que es quien las usa.
+
+create table if not exists public.perfiles (
+  id     uuid primary key references auth.users (id) on delete cascade,
+  -- El nombre que sale en el ranking: 2–20 caracteres, único sin importar mayúsculas.
+  alias  text not null check (char_length(alias) between 2 and 20)
+);
+create unique index if not exists perfiles_alias_idx on public.perfiles (lower(alias));
+
+create table if not exists public.participaciones (
+  usuario_id     uuid primary key references public.perfiles (id) on delete cascade,
+  -- El mismo formato que boletas.codigo (src/lib/picks.ts): 3 caracteres por categoría.
+  codigo         text not null check (codigo ~ '^[0-9a-z_]{3,90}$'),
+  creada_en      timestamptz not null default now(),
+  -- Desempate del ranking: quien guardó su boleta final antes.
+  actualizada_en timestamptz not null default now()
+);
+
+grant select on public.perfiles, public.participaciones to anon, authenticated;
+alter table public.perfiles enable row level security;
+alter table public.participaciones enable row level security;
+
+drop policy if exists "leer perfiles" on public.perfiles;
+create policy "leer perfiles" on public.perfiles
+  for select to anon, authenticated using (true);
+
+drop policy if exists "leer participaciones" on public.participaciones;
+create policy "leer participaciones" on public.participaciones
+  for select to anon, authenticated using (true);

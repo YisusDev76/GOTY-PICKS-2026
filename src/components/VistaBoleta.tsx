@@ -1,5 +1,6 @@
 import type { Nominado } from "@/data/nominados";
 import { legible, type Pick } from "@/lib/picks";
+import { puntuar, type Ganadores } from "@/lib/puntaje";
 import { IconoPixel } from "./IconoPixel";
 
 const mismoJuego = (a: Nominado | null, b: Nominado | null) =>
@@ -13,15 +14,42 @@ function resumen(coinciden: number, total: number): string {
   return `En ${coinciden} de ${total} tu corazón y tu apuesta van con el mismo juego.`;
 }
 
+/** Resumen del puntaje: cuántas 💰 atinó de las ya anunciadas y cuántas faltan. */
+function resumenPuntaje(bet: number, anunciadas: number, total: number): string {
+  const atino = bet === 1 ? "Atinaste 1 apuesta" : `Atinaste ${bet} apuestas`;
+  const faltan = total - anunciadas;
+  const pendiente = faltan === 0 ? "" : faltan === 1 ? " Falta 1 categoría por anunciar." : ` Faltan ${faltan} por anunciar.`;
+  return `${atino} de ${anunciadas} ${anunciadas === 1 ? "anunciada" : "anunciadas"}.${pendiente}`;
+}
+
+const dosCifras = (n: number) => String(n).padStart(2, "0");
+
 /**
  * La boleta "en la app": un boleto con marco de oro. Arriba quién la armó,
  * en medio los picks por categoría y, tras la línea de corte, el resumen.
+ *
+ * Con `ganadores` (desde el pre-show), cada categoría ya anunciada lleva palomita o tache y el pie
+ * muestra el marcador. `tardia` avisa que la boleta se guardó cuando ya había premios entregados.
  */
-export function VistaBoleta({ picks, nombre, folio }: { picks: Pick[]; nombre: string; folio?: string }) {
+export function VistaBoleta({
+  picks,
+  nombre,
+  folio,
+  ganadores,
+  tardia = false,
+}: {
+  picks: Pick[];
+  nombre: string;
+  folio?: string;
+  ganadores?: Ganadores;
+  tardia?: boolean;
+}) {
   const filas = legible(picks);
   // El resumen solo compara donde hay ❤️ y 💰: con uno solo (p. ej. "solo apuesto") no hay acuerdo ni desacuerdo.
   const conAmbos = filas.filter((f) => f.fav != null && f.bet != null).length;
   const coinciden = filas.filter((f) => mismoJuego(f.fav, f.bet)).length;
+  const puntaje = ganadores ? puntuar(picks, ganadores) : null;
+  const hayPuntaje = puntaje != null && puntaje.anunciadas > 0;
 
   return (
     <section className="marco chaflan [--corte:16px]">
@@ -46,37 +74,84 @@ export function VistaBoleta({ picks, nombre, folio }: { picks: Pick[]; nombre: s
         </p>
 
         <ul className="mt-6 border-t border-oro/25">
-          {filas.map(({ categoria, fav, bet }) => (
-            <li key={categoria.id} className="border-b border-borde py-4 last:border-b-0">
-              <h2 className="font-display text-xl italic leading-tight text-oro">{categoria.nombre}</h2>
-              {mismoJuego(fav, bet) ? (
-                <p className="mt-1.5 flex items-center gap-2 text-lg font-semibold leading-snug">
-                  <span className="flex gap-1">
-                    <IconoPixel nombre="corazon" titulo="Quiero que gane" />
-                    <IconoPixel nombre="moneda" titulo="Apostaría" />
-                  </span>
-                  {fav!.titulo}
-                </p>
-              ) : (
-                <>
-                  {/* Un pick vacío no se muestra: basta con uno de los dos. */}
-                  {fav && <Linea icono="corazon" titulo="Quiero que gane" nominado={fav} />}
-                  {bet && <Linea icono="moneda" titulo="Apostaría" nominado={bet} />}
-                </>
-              )}
-            </li>
-          ))}
+          {filas.map(({ categoria, fav, bet }, i) => {
+            const pick = picks[i];
+            const ganador = ganadores?.get(pick.cat);
+            const anunciada = ganador !== undefined;
+            const acerto = (n: number | null) => (anunciada ? n === ganador : undefined);
+            const nadie = anunciada && pick.fav !== ganador && pick.bet !== ganador;
+            return (
+              <li key={categoria.id} className="border-b border-borde py-4 last:border-b-0">
+                <h2 className="font-display text-xl italic leading-tight text-oro">{categoria.nombre}</h2>
+                {mismoJuego(fav, bet) ? (
+                  <p className="mt-1.5 flex items-center gap-2 text-lg font-semibold leading-snug">
+                    <span className="flex gap-1">
+                      <IconoPixel nombre="corazon" titulo="Quiero que gane" />
+                      <IconoPixel nombre="moneda" titulo="Apostaría" />
+                    </span>
+                    {fav!.titulo}
+                    <Marca acerto={acerto(pick.bet)} />
+                  </p>
+                ) : (
+                  <>
+                    {/* Un pick vacío no se muestra: basta con uno de los dos. */}
+                    {fav && <Linea icono="corazon" titulo="Quiero que gane" nominado={fav} acerto={acerto(pick.fav)} />}
+                    {bet && <Linea icono="moneda" titulo="Apostaría" nominado={bet} acerto={acerto(pick.bet)} />}
+                  </>
+                )}
+                {nadie && (
+                  <p className="mt-1.5 text-sm text-tenue">
+                    Ganó <span className="font-semibold text-marfil/85">{categoria.nominados[ganador].titulo}</span>
+                  </p>
+                )}
+              </li>
+            );
+          })}
         </ul>
 
         <div aria-hidden className="perforado -mx-5 mt-2 sm:-mx-8" />
-        <div className="mt-4 flex items-end justify-between gap-4">
-          <p className="max-w-[30ch] text-sm leading-snug text-tenue">
-            {conAmbos > 0 && resumen(coinciden, conAmbos)}
+        {hayPuntaje ? (
+          <>
+            <div className="mt-4 flex items-end justify-between gap-4">
+              {/* Marcador de arcade: aciertos de 💰 sobre categorías ya anunciadas. */}
+              <p className="font-pixel leading-none text-oro" aria-label={`${puntaje.bet} de ${puntaje.anunciadas}`}>
+                <span className="block text-base text-tenue">SCORE</span>
+                <span className="mt-2 block text-[32px]">
+                  {dosCifras(puntaje.bet)}
+                  <span className="text-tenue">/{dosCifras(puntaje.anunciadas)}</span>
+                </span>
+              </p>
+              {folio && <p className="shrink-0 font-pixel text-base text-oro/80">#{folio}</p>}
+            </div>
+            <p className="mt-3 text-sm leading-snug text-tenue">
+              {resumenPuntaje(puntaje.bet, puntaje.anunciadas, puntaje.total)}
+            </p>
+          </>
+        ) : (
+          <div className="mt-4 flex items-end justify-between gap-4">
+            <p className="max-w-[30ch] text-sm leading-snug text-tenue">
+              {conAmbos > 0 && resumen(coinciden, conAmbos)}
+            </p>
+            {folio && <p className="shrink-0 font-pixel text-base text-oro/80">#{folio}</p>}
+          </div>
+        )}
+        {tardia && (
+          <p className="mt-3 text-sm leading-snug text-tenue">
+            Guardada cuando la gala ya había empezado: no cuenta como predicción.
           </p>
-          {folio && <p className="shrink-0 font-pixel text-base text-oro/80">#{folio}</p>}
-        </div>
+        )}
       </div>
     </section>
+  );
+}
+
+/** Palomita o tache junto al pick; nada si la categoría aún no se anuncia. */
+function Marca({ acerto }: { acerto: boolean | undefined }) {
+  if (acerto === undefined) return null;
+  return acerto ? (
+    <IconoPixel nombre="palomita" titulo="Acertaste" className="ml-auto text-base" />
+  ) : (
+    <IconoPixel nombre="tache" titulo="No ganó" className="ml-auto text-base" />
   );
 }
 
@@ -84,15 +159,18 @@ function Linea({
   icono,
   titulo,
   nominado,
+  acerto,
 }: {
   icono: "corazon" | "moneda";
   titulo: string;
   nominado: Nominado;
+  acerto: boolean | undefined;
 }) {
   return (
     <p className="mt-1.5 flex items-center gap-2 text-lg leading-snug">
       <IconoPixel nombre={icono} titulo={titulo} />
-      <span className="font-semibold">{nominado.titulo}</span>
+      <span className={`font-semibold ${acerto === false ? "text-marfil/60" : ""}`}>{nominado.titulo}</span>
+      <Marca acerto={acerto} />
     </p>
   );
 }

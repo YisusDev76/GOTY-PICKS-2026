@@ -16,6 +16,11 @@ export function validarEdicion(edicion: Edicion): string[] {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(edicion.fechaCeremonia)) {
     problemas.push(`fechaCeremonia "${edicion.fechaCeremonia}" no es AAAA-MM-DD`);
   }
+  if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2})?(Z|[+-]\d{2}:\d{2})$/.test(edicion.inicioPreshow)) {
+    problemas.push(`inicioPreshow "${edicion.inicioPreshow}" no es una hora ISO con zona (AAAA-MM-DDTHH:MM-08:00)`);
+  } else if (!edicion.inicioPreshow.startsWith(edicion.fechaCeremonia)) {
+    problemas.push(`inicioPreshow "${edicion.inicioPreshow}" no cae el día de la gala (${edicion.fechaCeremonia})`);
+  }
   if (categorias.length > MAX_BASE36) {
     problemas.push(`hay ${categorias.length} categorías; el link admite ${MAX_BASE36} como máximo`);
   }

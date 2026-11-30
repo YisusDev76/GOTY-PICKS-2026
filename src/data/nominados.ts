@@ -30,6 +30,7 @@ export const EDICION = {
   anio: VIGENTE.anio,
   nombre: VIGENTE.nombre,
   fechaCeremonia: VIGENTE.fechaCeremonia,
+  inicioPreshow: VIGENTE.inicioPreshow,
 };
 
 export const CATEGORIAS: Categoria[] = VIGENTE.categorias;

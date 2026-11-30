@@ -39,6 +39,9 @@ Al final ves tu boleta en la app y la exportas como imagen lista para Instagram 
    de la imagen: la boleta, el link y "Editar mis picks" siguen con todas.
 5. **Link corto (opcional, usa Supabase)**: guarda tu boleta y te da un link `/b/abc123xy`.
    Al pegarlo en WhatsApp o X sale la imagen como vista previa.
+6. **La noche de la gala**: desde el inicio del pre-show, cada boleta (`/resultado` y `/b/<id>`) marca sus
+   aciertos con palomita o tache y lleva un marcador (`SCORE 05/08`). En `/ranking` está la tabla de récords
+   por liga. Ver [Puntaje y ranking](#puntaje-y-ranking).
 
 ## Stack y por qué
 
@@ -72,6 +75,9 @@ src/
     nominados.ts           ← La edición vigente: lo que importa el resto de la app
   lib/picks.ts             ← Tipos, codificación de la boleta en la URL y días para la gala
   lib/supabase.ts          ← Cliente de Supabase (solo servidor)
+  lib/puntaje.ts           ← Puntaje, ligas y orden del ranking (funciones puras)
+  lib/ganadores.ts         ← Lee los ganadores y aplica el candado de hora (solo servidor)
+  lib/ranking.ts           ← Lee las participaciones con su alias (solo servidor)
   lib/pixel.ts             ← Pixel art a mano: corazón, moneda, cursor, la estatuilla y los dígitos 0–9
   lib/imagen.tsx           ← Piezas de next/og compartidas por la imagen de Instagram y la vista previa
   components/
@@ -88,9 +94,11 @@ src/
     icon.svg, apple-icon.png, favicon.ico ← La estatuilla sobre el terciopelo
     resultado/page.tsx     ← "/resultado?p=...&n=..."
     b/[id]/page.tsx        ← "/b/<id>" boleta guardada en Supabase
+    ranking/page.tsx       ← "/ranking?liga=5|10|todas" la tabla de récords
     api/imagen/route.tsx   ← GET  → PNG para Instagram
     api/boletas/route.ts   ← POST → guarda la boleta y devuelve el id corto
-supabase/schema.sql        ← Tabla y permisos (Row Level Security)
+supabase/schema.sql        ← Tablas y permisos (Row Level Security)
+supabase/chuleta-ganadores.sql ← Una línea por nominado para cargar ganadores desde el SQL Editor
 ```
 
 **Cómo se guarda una boleta en la URL**: 3 caracteres por categoría → `[categoría][❤️][💰]` usando la
@@ -156,6 +164,26 @@ Además:
 - Vercel Hobby y Supabase Free no cobran por exceso: en el peor caso se frenan, no llega factura.
 - El ranking no contará boletas sueltas sino **una participación por cuenta** (con login), así que crear
   muchas boletas no sirve para subir.
+
+## Puntaje y ranking
+
+- **1 punto por cada 💰 acertada.** ❤️ no suma ni resta, y una 💰 vacía vale 0.
+- **Desempates**: más ❤️ acertados y después quien guardó su boleta final primero.
+- **Ligas**: Las 5, Las 10 y Todas. Entras a una liga si tu boleta tiene un pick (❤️ o 💰) en cada una de
+  sus categorías, y en cada liga solo cuentan esas. Así quien marcó Las 5 no compite contra quien marcó las 30,
+  y quien marcó las 30 juega en las tres.
+- **Candado de hora**: la app no muestra ningún ganador antes de `inicioPreshow` (en `ediciones/2026.ts`),
+  aunque haya filas en la tabla. Por eso el ensayo con ganadores falsos no se ve en el sitio. Para ensayar,
+  `PUNTAJE_DESDE=2026-12-08T00:00:00Z` adelanta esa hora (en `.env.local` o en el entorno *Preview* de
+  Vercel, nunca en *Production*).
+- **Se calcula en TypeScript**, no en una vista SQL: el `codigo` ya se lee con `decodificar()` y las ligas
+  salen de `principal`. Copiar las dos cosas en SQL las desincronizaría. Con unos miles de participaciones,
+  puntuarlas en cada visita a `/ranking` toma milisegundos.
+- **Boletas armadas tarde**: un `/b/<id>` guardado después del inicio del pre-show lo dice debajo del
+  marcador. `/resultado` se puede armar a mano, así que el puntaje ahí es solo para verse: el ranking cuenta
+  únicamente participaciones.
+- **Cargar ganadores**: en `supabase/chuleta-ganadores.sql` hay una línea comentada por nominado. Se
+  descomenta la del ganador, se selecciona y se corre en el SQL Editor. Es un upsert: correr otra corrige.
 
 ## Agregar portadas
 
@@ -232,6 +260,10 @@ la vista previa del sitio y el favicon.
 
 Cada versión tiene su etiqueta en git (`git show v1.3.0`).
 
+- **v1.4.0** (30 nov 2026): puntaje de la gala. Cada boleta marca sus aciertos desde el pre-show
+  (palomita y tache de píxel, marcador `SCORE`), página `/ranking` con ligas Las 5 / Las 10 / Todas,
+  tablas `perfiles` y `participaciones` en `schema.sql` y chuleta SQL para cargar ganadores. Compatible
+  con todos los links anteriores: el formato del código no cambia.
 - **v1.3.0** (30 nov 2026): barra de HUD con la cuenta regresiva ("Faltan N días" y 14 segmentos de
   barra de vida); encabezado en una fila con la estatuilla, "GOTY Picks" y el año en pixel art que se arma
   bloque a bloque cada 12 s (sale de la edición vigente: en 2027 dirá 2027 solo). Favicon, apple-icon y
@@ -281,9 +313,10 @@ de quién atinó más. Hay **fecha límite real**: el registro tiene que estar p
      repo antes de revisarlos. Al terminar la gala sí se pueden congelar en `ediciones/2026.ts` como historial.
    - **Cierre**: al inicio del **pre-show**, porque ahí ya se entregan premios (falta confirmar la hora).
    - **Ensayo** el 8–9 dic en producción con ganadores falsos; después, `delete from public.ganadores`.
-4. **Puntaje y ranking**: una vista SQL que compara cada 💰 con `ganadores` (1 punto por acierto;
-   ❤️ no suma ni resta; 💰 vacía = 0). Para desempatar, ❤️ acertados y después quién guardó primero.
-   Página `/ranking` y, en la boleta de cada quien, sus aciertos marcados.
+4. ✅ **Puntaje y ranking** (v1.4.0, 30 nov 2026): aciertos marcados en cada boleta y `/ranking` por
+   ligas. Al final se calcula en TypeScript y no en una vista SQL (ver [Puntaje y ranking](#puntaje-y-ranking)).
+   `perfiles` y `participaciones` ya existen con lectura pública; crear y editar hasta el cierre llega con
+   el login (punto 2), y hasta entonces `/ranking` dice "Aún no hay participaciones".
 5. **Protecciones contra spam y bots**: ✅ las tres capas de [Seguridad](#seguridad) (27 nov 2026).
    Falta el **detector de bots** invisible (Vercel BotID o Cloudflare Turnstile) en "Entrar al ranking",
    junto con el login.

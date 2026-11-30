@@ -125,6 +125,34 @@ const ICONOS = {
       "gggggggggg",
     ],
   },
+  // Acierto en la boleta (8×8, como el corazón de alto: a 16 px cada píxel mide 2).
+  palomita: {
+    colores: { s: "#fff0b8", f: "#eab84a", o: "#a8741f" },
+    filas: [
+      ".......s",
+      "......sf",
+      ".....sfo",
+      "s...sfo.",
+      "fs.sfo..",
+      "ofsfo...",
+      ".ofo....",
+      "..o.....",
+    ],
+  },
+  // Fallo en la boleta: tenue, para que no compita con el oro de los aciertos.
+  tache: {
+    colores: { t: "#a49dc7", d: "#6e6896" },
+    filas: [
+      "tt....tt",
+      "ttt..ttt",
+      ".tttttt.",
+      "..tttt..",
+      "..dddd..",
+      ".dddddd.",
+      "ddd..ddd",
+      "dd....dd",
+    ],
+  },
   // Cursor de menú
   cursor: {
     colores: { x: "#eab84a" },

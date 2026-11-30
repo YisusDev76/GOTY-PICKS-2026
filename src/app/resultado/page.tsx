@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Exportar } from "@/components/Exportar";
 import { VistaBoleta } from "@/components/VistaBoleta";
+import { leerGanadores } from "@/lib/ganadores";
 import { codificar, decodificar, limpiarNombre, urlImagen } from "@/lib/picks";
 import { backendActivo } from "@/lib/supabase";
 
@@ -40,9 +41,13 @@ export default async function Resultado({ searchParams }: Props) {
     );
   }
 
+  // Desde el pre-show, la boleta marca sus aciertos. Este link se puede armar a mano después de la gala,
+  // así que es solo para verse: el ranking cuenta participaciones guardadas antes del cierre.
+  const ganadores = await leerGanadores();
+
   return (
     <main className="mx-auto w-full max-w-xl px-4 pt-10">
-      <VistaBoleta picks={picks} nombre={nombre} />
+      <VistaBoleta picks={picks} nombre={nombre} ganadores={ganadores} />
       <Exportar codigo={codigo} nombre={nombre} backend={backendActivo()} />
     </main>
   );

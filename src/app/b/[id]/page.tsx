@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { cache } from "react";
 import { Exportar } from "@/components/Exportar";
 import { VistaBoleta } from "@/components/VistaBoleta";
+import { leerGanadores, puntajeDesde } from "@/lib/ganadores";
 import { decodificar, limpiarNombre, urlImagen } from "@/lib/picks";
 import { supabase } from "@/lib/supabase";
 
@@ -13,9 +14,14 @@ type Props = PageProps<"/b/[id]">;
 const buscarBoleta = cache(async (id: string) => {
   const db = supabase();
   if (!db || !/^[a-z0-9]{8}$/.test(id)) return null;
-  const { data } = await db.from("boletas").select("codigo, nombre").eq("id", id).maybeSingle();
+  const { data } = await db.from("boletas").select("codigo, nombre, creada_en").eq("id", id).maybeSingle();
   if (!data) return null;
-  return { picks: decodificar(data.codigo), codigo: data.codigo as string, nombre: limpiarNombre(data.nombre) };
+  return {
+    picks: decodificar(data.codigo),
+    codigo: data.codigo as string,
+    nombre: limpiarNombre(data.nombre),
+    creadaEn: new Date(data.creada_en as string),
+  };
 });
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
@@ -33,10 +39,13 @@ export default async function BoletaCompartida({ params }: Props) {
   const { id } = await params;
   const boleta = await buscarBoleta(id);
   if (!boleta || boleta.picks.length === 0) notFound();
+  const ganadores = await leerGanadores();
+  // Guardada con la gala ya empezada: pudo armarse sabiendo algún ganador.
+  const tardia = ganadores.size > 0 && boleta.creadaEn >= puntajeDesde();
 
   return (
     <main className="mx-auto w-full max-w-xl px-4 pt-10">
-      <VistaBoleta picks={boleta.picks} nombre={boleta.nombre} folio={id} />
+      <VistaBoleta picks={boleta.picks} nombre={boleta.nombre} folio={id} ganadores={ganadores} tardia={tardia} />
       <Link href="/" className="boton-oro chaflan mt-6 block px-6 py-4 text-center [--corte:10px]">
         Arma tu propia boleta
       </Link>
