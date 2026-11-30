@@ -6,7 +6,7 @@ import { diasParaLaGala } from "@/lib/picks";
 const SEGMENTOS = 14;
 
 function estado(dias: number) {
-  if (dias > 1) return `${dias} días`;
+  if (dias > 1) return `Faltan ${dias} días`;
   if (dias === 1) return "Mañana es la gala";
   if (dias === 0) return "Hoy es la gala";
   return "Ya hay ganadores";

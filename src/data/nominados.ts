@@ -27,6 +27,7 @@ if (problemas.length > 0) {
 }
 
 export const EDICION = {
+  anio: VIGENTE.anio,
   nombre: VIGENTE.nombre,
   fechaCeremonia: VIGENTE.fechaCeremonia,
 };

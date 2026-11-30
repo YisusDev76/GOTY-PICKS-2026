@@ -165,3 +165,36 @@ export function svgPixel(nombre: NombrePixel): string {
     .join("");
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${ancho} ${alto}" shape-rendering="crispEdges">${rects}</svg>`;
 }
+
+/*
+ * Dígitos gruesos de 6×11 (trazos de 2 píxeles) para escribir números en pixel art: el año de
+ * la edición en la portada. "#" = píxel encendido; el color lo pone quien los dibuja.
+ */
+const DIGITOS: Record<string, string[]> = {
+  "0": [".####.", "######", "##..##", "##..##", "##..##", "##..##", "##..##", "##..##", "##..##", "######", ".####."],
+  "1": ["..##..", ".###..", "####..", "..##..", "..##..", "..##..", "..##..", "..##..", "..##..", "######", "######"],
+  "2": [".####.", "######", "##..##", "....##", "...###", "..###.", ".###..", "###...", "##....", "######", "######"],
+  "3": ["#####.", "######", "....##", "....##", "..####", "..####", "....##", "....##", "....##", "######", "#####."],
+  "4": ["...###", "..####", ".##.##", "##..##", "##..##", "######", "######", "....##", "....##", "....##", "....##"],
+  "5": ["######", "######", "##....", "##....", "#####.", "######", "....##", "....##", "##..##", "######", ".####."],
+  "6": [".####.", "#####.", "##....", "##....", "#####.", "######", "##..##", "##..##", "##..##", "######", ".####."],
+  "7": ["######", "######", "....##", "....##", "...##.", "...##.", "..##..", "..##..", "..##..", "..##..", "..##.."],
+  "8": [".####.", "######", "##..##", "##..##", ".####.", ".####.", "##..##", "##..##", "##..##", "######", ".####."],
+  "9": [".####.", "######", "##..##", "##..##", "##..##", "######", ".#####", "....##", "....##", ".#####", ".####."],
+};
+const ANCHO_DIGITO = 6;
+export const ALTO_DIGITO = 11;
+
+/** Píxeles de un número escrito con DIGITOS (1 píxel de separación entre cifras). */
+export function celdasNumero(texto: string) {
+  const paso = ANCHO_DIGITO + 1;
+  const celdas: { x: number; y: number; cifra: number }[] = [];
+  [...texto].forEach((c, cifra) => {
+    DIGITOS[c]?.forEach((fila, y) => {
+      [...fila].forEach((p, x) => {
+        if (p === "#") celdas.push({ x: cifra * paso + x, y, cifra });
+      });
+    });
+  });
+  return { ancho: texto.length * paso - 1, alto: ALTO_DIGITO, celdas };
+}

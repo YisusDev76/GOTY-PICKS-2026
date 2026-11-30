@@ -116,6 +116,16 @@ body {
 }
 .latido { animation: latido 1.6s steps(1) infinite; }
 
+/*
+ * Año de la portada (AnioPixel): cada bloque cae 4 píxeles a saltos y queda en su lugar.
+ * En un SVG, los px del transform son píxeles del dibujo (unidades del viewBox).
+ */
+@keyframes caer-bloque {
+  from { opacity: 0; transform: translateY(-4px); }
+  1% { opacity: 1; }
+}
+.armar > rect { animation: caer-bloque 0.28s steps(4) both; }
+
 /* Carrusel: la categoría entra desde el lado hacia el que avanzas. */
 @keyframes entrar-der {
   from { opacity: 0; transform: translateX(32px); }
@@ -185,7 +195,7 @@ body {
 .creditos > * { animation: subir-creditos 14s linear infinite; }
 
 @media (prefers-reduced-motion: reduce) {
-  .entrar-der, .entrar-izq, .parpadeo, .latido, .giro > *, .destello, .bajar-trofeo, .creditos > * { animation: none; }
+  .entrar-der, .entrar-izq, .parpadeo, .latido, .armar > rect, .giro > *, .destello, .bajar-trofeo, .creditos > * { animation: none; }
   .caer { display: none; }
   .creditos { height: auto; mask-image: none; }
 }

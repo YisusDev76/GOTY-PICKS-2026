@@ -2,8 +2,9 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { CATEGORIAS, categoriasPrincipales, type Nominado } from "@/data/nominados";
+import { CATEGORIAS, categoriasPrincipales, EDICION, type Nominado } from "@/data/nominados";
 import { limpiarNombre, urlResultado, type Pick } from "@/lib/picks";
+import { AnioPixel } from "./AnioPixel";
 import { IconoPixel } from "./IconoPixel";
 import { HudBar } from "./HudBar";
 import { Portada } from "./Portada";
@@ -550,15 +551,17 @@ function Encabezado() {
   return (
     <header>
       {/*
-        Estatuilla a 5 px por píxel (10×15 → 50×75) y al lado GOTY / Picks a 40 px × 0,95 = 76 px de alto:
-        miden lo mismo. Si cambia un tamaño, recalcular el otro. El -mb del título baja "Picks" lo que
-        ocupan los descendentes de la serif, para que su base quede a ras del pedestal.
+        Una sola fila, como logotipo: la estatuilla a 3 px por píxel (10×15 → 30×45) mide lo mismo que
+        las mayúsculas del título, y la base de "Picks" queda a ras del pedestal. El -mb compensa el
+        hueco que la serif deja bajo la línea base para los descendentes. El año va a la derecha, sobre
+        la misma base y con el mismo píxel de 3 px (2 px debajo de 375 de ancho, donde no cabe).
       */}
       <div className="flex items-end gap-3">
-        <IconoPixel nombre="estatuilla" className="text-[75px]" />
-        <h1 className="-mb-[5px] font-display text-[40px] leading-[0.95] tracking-tight text-marfil">
-          <span className="block">GOTY</span> <span className="block">Picks</span>
+        <IconoPixel nombre="estatuilla" className="text-[45px]" />
+        <h1 className="-mb-[9px] font-display text-[56px] leading-none tracking-tight text-marfil max-[359px]:text-[48px]">
+          GOTY Picks<span className="sr-only"> {EDICION.anio}</span>
         </h1>
+        <AnioPixel anio={EDICION.anio} className="ml-auto text-[33px] max-[374px]:text-[22px]" />
       </div>
       <p className="mt-6 text-lg leading-relaxed text-marfil/85">
         Marca <IconoPixel nombre="corazon" titulo="corazón" className="mx-0.5 align-[-0.1em]" /> el que quieres
