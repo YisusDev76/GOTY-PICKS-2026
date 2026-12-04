@@ -27,6 +27,7 @@ export const EDICION_2026 = {
   // pre-show "Opening Act" al inicio. Se deja media hora antes a propósito: cierra las participaciones y abre
   // el puntaje.
   inicioPreshow: "2026-12-10T16:00:00-08:00",
+  inicioTransmision: "2026-12-10T16:30:00-08:00",
   categorias: [
     {
       id: "actuacion",

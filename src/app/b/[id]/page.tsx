@@ -26,10 +26,12 @@ const buscarBoleta = cache(async (id: string) => {
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const boleta = await buscarBoleta((await params).id);
-  if (!boleta) return {};
+  // Boleta personal: que los buscadores no la indexen (la página pública es /the-game-awards-2026).
+  if (!boleta) return { robots: { index: false } };
   const titulo = boleta.nombre ? `Los picks de ${boleta.nombre} · GOTY 2026` : "Picks · GOTY 2026";
   return {
     title: titulo,
+    robots: { index: false },
     openGraph: { title: titulo, images: [urlImagen(boleta.codigo, boleta.nombre, "post")] },
     twitter: { card: "summary_large_image" },
   };

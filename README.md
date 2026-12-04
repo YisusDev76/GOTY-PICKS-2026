@@ -42,6 +42,9 @@ Al final ves tu boleta en la app y la exportas como imagen lista para Instagram 
 6. **La noche de la gala**: desde el inicio del pre-show, cada boleta (`/resultado` y `/b/<id>`) marca sus
    aciertos con palomita o tache y lleva un marcador (`SCORE 05/08`). En `/ranking` está la tabla de récords
    por liga. Ver [Puntaje y ranking](#puntaje-y-ranking).
+7. **Página para buscadores** (`/the-game-awards-2026`): los 30 nominados en español y con su nombre en inglés,
+   a qué hora es la gala en varios países y, desde el pre-show, el ganador de cada categoría con la estatuilla.
+   Ver [Página de nominados y ganadores](#página-de-nominados-y-ganadores).
 
 ## Stack y por qué
 
@@ -77,6 +80,7 @@ src/
   lib/supabase.ts          ← Cliente de Supabase (solo servidor)
   lib/puntaje.ts           ← Puntaje, ligas y orden del ranking (funciones puras)
   lib/ganadores.ts         ← Lee los ganadores y aplica el candado de hora (solo servidor)
+  lib/sitio.ts             ← URL pública del sitio (metadatos, canonical, sitemap y robots)
   lib/ranking.ts           ← Lee las participaciones con su alias (solo servidor)
   lib/pixel.ts             ← Pixel art a mano: corazón, moneda, cursor, la estatuilla y los dígitos 0–9
   lib/imagen.tsx           ← Piezas de next/og compartidas por la imagen de Instagram y la vista previa
@@ -95,6 +99,8 @@ src/
     resultado/page.tsx     ← "/resultado?p=...&n=..."
     b/[id]/page.tsx        ← "/b/<id>" boleta guardada en Supabase
     ranking/page.tsx       ← "/ranking?liga=5|10|todas" la tabla de récords
+    the-game-awards-2026/page.tsx ← Nominados → ganadores, para buscadores (estática, se regenera cada minuto)
+    sitemap.ts, robots.ts  ← "/sitemap.xml" y "/robots.txt"
     api/imagen/route.tsx   ← GET  → PNG para Instagram
     api/boletas/route.ts   ← POST → guarda la boleta y devuelve el id corto
 supabase/schema.sql        ← Tablas y permisos (Row Level Security)
@@ -185,6 +191,26 @@ Además:
 - **Cargar ganadores**: en `supabase/chuleta-ganadores.sql` hay una línea comentada por nominado. Se
   descomenta la del ganador, se selecciona y se corre en el SQL Editor. Es un upsert: correr otra corrige.
 
+## Página de nominados y ganadores
+
+`/the-game-awards-2026` es la página que tiene que encontrar quien busque los nominados, la hora o los
+ganadores, y la que se comparte la noche de la gala.
+
+- **HTML desde el servidor**: es un Server Component sin `"use client"`, así que los buscadores leen los
+  nominados sin ejecutar JavaScript (`curl` los muestra). Los datos salen de `src/data/nominados.ts`, la misma
+  fuente que el resto de la app.
+- **Estática y al día (ISR)**: `export const revalidate = 60`. El CDN de Vercel la sirve aunque lleguen muchas
+  visitas de golpe, sin consultar Supabase en cada una, y se regenera como mucho cada minuto. Por eso lee los
+  ganadores con `consultarGanadores()` y no con `leerGanadores()`, que llama a `connection()` y la volvería
+  dinámica. En `npm run build` tiene que salir como `○` con `1m` de revalidación.
+- **Tres momentos**: antes del pre-show, "Nominados" con la sección "¿A qué hora es?" (la hora por país se
+  calcula con `Intl` desde `inicioTransmision`); desde el pre-show, "Ganadores… en vivo" con el contador
+  `04/30`; con las 30 categorías, "lista completa". El título, la descripción y el JSON-LD (`WebPage` sobre
+  un `Event`, sin `organizer`) cambian con el momento.
+- **Buscadores**: `sitemap.xml` (la página, la portada y `/ranking`) y `robots.txt` sin bloqueos (X respeta
+  robots.txt y necesita `/api/imagen` para la vista previa). Las boletas (`/resultado` y `/b/<id>`) llevan
+  `noindex`. Links a la página desde la portada y el footer.
+
 ## Agregar portadas
 
 Por ahora cada nominado se muestra con un monograma de oro (sus iniciales) sobre terciopelo. Para poner portadas reales:
@@ -260,6 +286,9 @@ la vista previa del sitio y el favicon.
 
 Cada versión tiene su etiqueta en git (`git show v1.3.0`).
 
+- **v1.5.0** (3 dic 2026): página `/the-game-awards-2026` para buscadores (nominados → ganadores, estática y
+  regenerada cada minuto, hora por país y JSON-LD), `sitemap.xml`, `robots.txt`, `noindex` en las boletas y
+  links desde la portada y el footer. Campo `inicioTransmision` en la edición (16:30 PT).
 - **v1.4.0** (30 nov 2026): puntaje de la gala. Cada boleta marca sus aciertos desde el pre-show
   (palomita y tache de píxel, marcador `SCORE`), página `/ranking` con ligas Las 5 / Las 10 / Todas,
   tablas `perfiles` y `participaciones` en `schema.sql` y chuleta SQL para cargar ganadores. Compatible

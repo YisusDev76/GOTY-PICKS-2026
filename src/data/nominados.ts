@@ -31,6 +31,7 @@ export const EDICION = {
   nombre: VIGENTE.nombre,
   fechaCeremonia: VIGENTE.fechaCeremonia,
   inicioPreshow: VIGENTE.inicioPreshow,
+  inicioTransmision: VIGENTE.inicioTransmision,
 };
 
 export const CATEGORIAS: Categoria[] = VIGENTE.categorias;

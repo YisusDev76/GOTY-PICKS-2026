@@ -17,10 +17,12 @@ async function leer(searchParams: Props["searchParams"]) {
 // Vista previa al pegar el link en WhatsApp / X / Discord.
 export async function generateMetadata({ searchParams }: Props): Promise<Metadata> {
   const { picks, codigo, nombre } = await leer(searchParams);
-  if (picks.length === 0) return {};
+  // Boleta personal: que los buscadores no la indexen (la página pública es /the-game-awards-2026).
+  if (picks.length === 0) return { robots: { index: false } };
   const titulo = nombre ? `Los picks de ${nombre} · GOTY 2026` : "Mis picks · GOTY 2026";
   return {
     title: titulo,
+    robots: { index: false },
     openGraph: { title: titulo, images: [urlImagen(codigo, nombre, "post")] },
     twitter: { card: "summary_large_image" },
   };

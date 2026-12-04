@@ -1,6 +1,8 @@
 import type { Metadata, Viewport } from "next";
 import { Instrument_Serif, Inter, Silkscreen } from "next/font/google";
+import Link from "next/link";
 import { Analitica } from "@/components/Analitica";
+import { SITIO } from "@/lib/sitio";
 import "./globals.css";
 
 // Serif de gala para títulos, Silkscreen para la "voz de videojuego" e Inter para leer.
@@ -13,14 +15,9 @@ const instrument = Instrument_Serif({
 const silkscreen = Silkscreen({ variable: "--font-silkscreen", subsets: ["latin"], weight: "400" });
 const inter = Inter({ variable: "--font-inter", subsets: ["latin"] });
 
-// URL pública del sitio: Vercel la expone sola en producción. Sirve para que
-// los links compartidos (WhatsApp, X, etc.) muestren la imagen de vista previa.
-const sitio = process.env.VERCEL_PROJECT_PRODUCTION_URL
-  ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
-  : "http://localhost:3000";
-
 export const metadata: Metadata = {
-  metadataBase: new URL(sitio),
+  // Para que los links compartidos (WhatsApp, X, etc.) muestren la imagen de vista previa.
+  metadataBase: new URL(SITIO),
   title: "GOTY Picks 2026",
   description:
     "Arma tus predicciones de The Game Awards 2026: ❤️ quién quieres que gane y 💰 por quién apostarías. Exporta tu boleta para Instagram.",
@@ -42,6 +39,12 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <footer className="mt-auto px-4 pb-8 pt-10 text-center text-xs text-tenue group-has-[[data-barra-inferior]]:pb-28">
           Proyecto de fans, sin relación oficial con The Game Awards. Los nombres de juegos pertenecen a
           sus dueños.
+          <Link
+            href="/the-game-awards-2026"
+            className="mt-2 block underline decoration-borde underline-offset-4 hover:text-marfil"
+          >
+            Nominados y ganadores de The Game Awards 2026
+          </Link>
         </footer>
         <Analitica />
       </body>

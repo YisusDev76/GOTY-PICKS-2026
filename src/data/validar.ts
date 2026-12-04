@@ -4,6 +4,8 @@ import type { Edicion } from "./tipos";
 const MAX_BASE36 = 36;
 /** "Las 10 principales" necesita al menos 10 categorías con `principal`. */
 const MIN_PRINCIPALES = 10;
+/** Hora ISO con zona: "2026-12-10T16:00:00-08:00". */
+const HORA_ISO = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2})?(Z|[+-]\d{2}:\d{2})$/;
 
 /**
  * Revisa que una edición se pueda usar sin romper la app ni los links.
@@ -16,10 +18,16 @@ export function validarEdicion(edicion: Edicion): string[] {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(edicion.fechaCeremonia)) {
     problemas.push(`fechaCeremonia "${edicion.fechaCeremonia}" no es AAAA-MM-DD`);
   }
-  if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2})?(Z|[+-]\d{2}:\d{2})$/.test(edicion.inicioPreshow)) {
-    problemas.push(`inicioPreshow "${edicion.inicioPreshow}" no es una hora ISO con zona (AAAA-MM-DDTHH:MM-08:00)`);
-  } else if (!edicion.inicioPreshow.startsWith(edicion.fechaCeremonia)) {
-    problemas.push(`inicioPreshow "${edicion.inicioPreshow}" no cae el día de la gala (${edicion.fechaCeremonia})`);
+  for (const campo of ["inicioPreshow", "inicioTransmision"] as const) {
+    const hora = edicion[campo];
+    if (!HORA_ISO.test(hora)) {
+      problemas.push(`${campo} "${hora}" no es una hora ISO con zona (AAAA-MM-DDTHH:MM-08:00)`);
+    } else if (!hora.startsWith(edicion.fechaCeremonia)) {
+      problemas.push(`${campo} "${hora}" no cae el día de la gala (${edicion.fechaCeremonia})`);
+    }
+  }
+  if (Date.parse(edicion.inicioTransmision) < Date.parse(edicion.inicioPreshow)) {
+    problemas.push("inicioTransmision es antes que inicioPreshow (el cierre tiene que ser antes o a la misma hora)");
   }
   if (categorias.length > MAX_BASE36) {
     problemas.push(`hay ${categorias.length} categorías; el link admite ${MAX_BASE36} como máximo`);

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { CATEGORIAS, categoriasPrincipales, EDICION, type Nominado } from "@/data/nominados";
 import { limpiarNombre, urlResultado, type Pick } from "@/lib/picks";
@@ -568,6 +569,12 @@ function Encabezado() {
         que gane y <IconoPixel nombre="moneda" titulo="moneda" className="mx-0.5 align-[-0.1em]" /> el que crees
         que va a ganar.
       </p>
+      <Link
+        href="/the-game-awards-2026"
+        className="mt-3 inline-block text-sm text-tenue underline decoration-borde underline-offset-4 hover:text-marfil"
+      >
+        Todos los nominados y a qué hora es la gala
+      </Link>
     </header>
   );
 }

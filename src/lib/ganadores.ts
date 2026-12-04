@@ -22,15 +22,25 @@ export function puntajeAbierto(ahora = new Date()): boolean {
 }
 
 /**
- * Ganadores ya anunciados, validados contra los datos de la edición (una fila con un índice que no
- * existe se ignora). Vacío si el puntaje aún no abre, si no hay Supabase o si la consulta falla:
- * la boleta se ve como siempre.
+ * Para las páginas que se arman en cada visita (boletas y /ranking).
  *
  * `connection()` saca la página del prerender: sin esto, Next podría guardar la primera respuesta (o la
  * de antes del pre-show) y no enterarse de los ganadores que se cargan en vivo.
  */
 export async function leerGanadores(): Promise<Ganadores> {
   await connection();
+  return consultarGanadores();
+}
+
+/**
+ * Ganadores ya anunciados, validados contra los datos de la edición (una fila con un índice que no
+ * existe se ignora). Vacío si el puntaje aún no abre, si no hay Supabase o si la consulta falla:
+ * la boleta se ve como siempre.
+ *
+ * Sin `connection()`: la usa directo la página de ganadores, que es estática y se regenera cada minuto
+ * (ISR). Las demás páginas van por `leerGanadores()`.
+ */
+export async function consultarGanadores(): Promise<Ganadores> {
   const ganadores = new Map<number, number>();
   const db = supabase();
   if (!db || !puntajeAbierto()) return ganadores;

@@ -39,5 +39,7 @@ export type Edicion = {
    * premios: desde ese momento se cierran las participaciones y se empieza a mostrar el puntaje.
    */
   inicioPreshow: string;
+  /** Inicio de la transmisión, con zona horaria: la hora que se anuncia ("¿a qué hora es?"). */
+  inicioTransmision: string;
   categorias: Categoria[];
 };
