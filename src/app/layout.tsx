@@ -21,6 +21,8 @@ export const metadata: Metadata = {
   title: "GOTY Picks 2026",
   description:
     "Arma tus predicciones de The Game Awards 2026: ❤️ quién quieres que gane y 💰 por quién apostarías. Exporta tu boleta para Instagram.",
+  // Google Search Console (propiedad de prefijo de URL). Es público por diseño: solo prueba que el sitio es nuestro.
+  verification: { google: "nnxDE030EoEXRs6iDPdiZKg8wlc4DkLGPaZEUfl5xys" },
 };
 
 export const viewport: Viewport = {
