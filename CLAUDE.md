@@ -2,7 +2,7 @@
 
 ## Dirección visual: "Etiqueta y píxel"
 
-Gala gamer: la elegancia de una noche de premios fusionada con lo geek de 8 bits. No es una gala genérica
+Gala gamer: la elegancia de una noche de premios fusionada con lo geek. No es una gala genérica
 de cine ni de los Óscar, y tampoco algo rígido o formal. Evitar el look "dark mode de startup"
 (manchas de degradado, tarjetas redondeadas idénticas, botones-pastilla, morado de acento).
 

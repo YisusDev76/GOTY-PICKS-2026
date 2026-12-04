@@ -23,8 +23,9 @@ export const EDICION_2026 = {
   anio: 2026,
   nombre: "The Game Awards 2026",
   fechaCeremonia: "2026-12-10",
-  // TODO confirmar la hora oficial del pre-show en thegameawards.com. Mejor temprano que tarde: cierra las
-  // participaciones y abre el puntaje.
+  // Hora oficial (thegameawards.com, revisada el 3 dic 2026): 10 dic, 18:30–22:00 CDMX = 16:30 PT, con el
+  // pre-show "Opening Act" al inicio. Se deja media hora antes a propósito: cierra las participaciones y abre
+  // el puntaje.
   inicioPreshow: "2026-12-10T16:00:00-08:00",
   categorias: [
     {
