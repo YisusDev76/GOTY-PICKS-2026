@@ -54,7 +54,7 @@ Al final ves tu boleta en la app y la exportas como imagen lista para Instagram 
 | TypeScript | JavaScript con tipos | Atrapa errores antes de correr (parecido a tener un esquema en Spark) |
 | Tailwind CSS | Clases de utilidad para estilos (`px-4`, `rounded-full`...) | Se escribe mobile first por defecto: lo base es celular y `sm:` agranda para pantallas más anchas |
 | `next/og` | Genera PNG en el servidor a partir de JSX | La imagen sale igual en cualquier celular, sin depender del navegador |
-| [Supabase](https://supabase.com) | Postgres administrado con API | Plan gratis; solo se usa para los links cortos |
+| [Supabase](https://supabase.com) | Postgres administrado con API, y login (Auth) | Plan gratis; links cortos, ranking y el login con Google |
 | [Vercel](https://vercel.com) | Hosting | Plan Hobby gratis, despliega cada push de GitHub |
 | Vercel Web Analytics | Cuenta visitas por página (`components/Analitica.tsx`) | Incluido en Hobby; no usa cookies y no mide en `npm run dev`. Se le quita la query a cada URL para no mandar picks ni nombres |
 
@@ -63,7 +63,8 @@ Al final ves tu boleta en la app y la exportas como imagen lista para Instagram 
 - **Vercel Hobby**: gratis para proyectos personales. Cubre de sobra un proyecto de portafolio.
 - **Vercel Web Analytics**: el plan Hobby trae una cuota mensual de eventos (visitas) y no tiene forma de
   pago, así que pasarse no genera factura: en el peor caso se deja de contar.
-- **Supabase Free**: 500 MB de base de datos. Cada boleta pesa ~150 bytes, o sea, millones de boletas.
+- **Google OAuth** (el login): gratis, sin tarjeta.
+- **Supabase Free**: 500 MB de base de datos y hasta 50,000 usuarios activos al mes en Auth. Cada boleta pesa ~150 bytes, o sea, millones de boletas.
   Ojo: un proyecto gratis se **pausa tras 1 semana sin actividad**; se reactiva desde el panel.
 - La app **funciona sin Supabase**: si no configuras las variables, simplemente no aparece el botón de link corto.
 
@@ -77,7 +78,9 @@ src/
     tipos.ts               ← Tipos: Juego, Nominado, Categoria, Edicion
     nominados.ts           ← La edición vigente: lo que importa el resto de la app
   lib/picks.ts             ← Tipos, codificación de la boleta en la URL y días para la gala
-  lib/supabase.ts          ← Cliente de Supabase (solo servidor)
+  lib/supabase.ts          ← Cliente de Supabase sin sesión (solo servidor)
+  lib/sesion.ts            ← Cliente con la sesión del login en cookies y `usuarioActual()` (solo servidor)
+  proxy.ts                 ← Refresca la sesión antes de /ranking y /admin (el antiguo middleware)
   lib/puntaje.ts           ← Puntaje, ligas y orden del ranking (funciones puras)
   lib/ganadores.ts         ← Lee los ganadores y aplica el candado de hora (solo servidor)
   lib/sitio.ts             ← URL pública del sitio (metadatos, canonical, sitemap y robots)
@@ -92,6 +95,7 @@ src/
     Portada.tsx            ← Portada del juego, o monograma de oro si no hay imagen
     VistaBoleta.tsx        ← La boleta en la app
     Exportar.tsx           ← Vista previa de la imagen + compartir / descargar / link corto
+    Cuenta.tsx             ← Entrar con Google / salir, en /ranking
   app/
     page.tsx               ← "/"
     opengraph-image.tsx    ← Vista previa del sitio al compartir el link (WhatsApp, X...)
@@ -99,6 +103,8 @@ src/
     resultado/page.tsx     ← "/resultado?p=...&n=..."
     b/[id]/page.tsx        ← "/b/<id>" boleta guardada en Supabase
     ranking/page.tsx       ← "/ranking?liga=5|10|todas" la tabla de récords
+    auth/acciones.ts       ← Server Actions: entrar con Google y salir
+    auth/callback/route.ts ← GET → Google regresa aquí y se guarda la sesión
     the-game-awards-2026/page.tsx ← Nominados → ganadores, para buscadores (estática, se regenera cada minuto)
     sitemap.ts, robots.ts  ← "/sitemap.xml" y "/robots.txt"
     api/imagen/route.tsx   ← GET  → PNG para Instagram
@@ -143,6 +149,38 @@ Otros comandos: `npm run build` (compila como en producción) y `npm run lint` (
 La llave *anon* es pública por diseño; lo que protege los datos son las políticas de
 Row Level Security del `schema.sql`: cualquiera puede crear y leer boletas, nadie puede editarlas ni borrarlas.
 
+## Configurar el login con Google
+
+El login solo se pide en `/ranking` para competir (una participación por cuenta); armar y exportar la boleta
+no lo necesita. No usa variables nuevas: el servidor reusa `SUPABASE_URL` y `SUPABASE_ANON_KEY`.
+
+1. En [Google Cloud Console](https://console.cloud.google.com) crea un proyecto.
+2. **Google Auth Platform → Branding**: nombre de la app, correo de soporte y, en *Authorized domains*,
+   `<ref>.supabase.co` (el de tu Project URL). Sin logo: con logo Google pide verificar la app.
+3. **Audience**: *External* y **Publish app** (*In production*). En *Testing* solo entran los correos que
+   agregues a mano. Con los permisos básicos (correo y perfil) no hace falta verificación.
+4. **Clients → Create client → Web application**:
+   - *Authorized JavaScript origins*: la URL de producción y `http://localhost:3000`.
+   - *Authorized redirect URIs*: `https://<ref>.supabase.co/auth/v1/callback`.
+5. En Supabase, **Authentication → Sign In / Providers → Google**: actívalo y pega el Client ID y el
+   Client Secret. El secret solo vive ahí: nunca en el repo ni en Vercel.
+6. **Authentication → URL Configuration**: *Site URL* = la URL de producción. En *Redirect URLs*:
+   `https://<producción>/auth/callback`, `http://localhost:3000/auth/callback` y
+   `https://*-<tu-equipo>.vercel.app/auth/callback` (los Preview).
+
+Cómo funciona: el botón es un `<form>` con una Server Action que pide a Supabase la URL de Google (flujo PKCE,
+el verificador queda en una cookie). Google regresa a Supabase y Supabase a `/auth/callback`, que canjea el
+código por la sesión y la guarda en cookies `httpOnly`. `src/proxy.ts` la refresca (el token dura una hora)
+solo en `/ranking` y `/admin`, así que la portada y la página de nominados no cambian.
+
+A tener en cuenta:
+- **Instagram, Facebook y TikTok** abren los links en su propio navegador y ahí Google no deja entrar
+  (`403 disallowed_useragent`). `/ranking` lo detecta por el User-Agent y, en vez del botón, pide abrir la
+  página en Chrome o Safari con un botón para copiar el link.
+- La pantalla de Google dice "continuar a `<ref>.supabase.co`" y no el nombre de la app. Quitarlo pide un
+  dominio propio en Supabase (de pago). Es cosmético.
+- Supabase guarda el correo y el nombre de Google en `auth.users`. En el ranking solo sale el alias de `perfiles`.
+
 ## Publicar en Vercel
 
 1. Entra a [vercel.com](https://vercel.com) con tu cuenta de GitHub (plan Hobby).
@@ -167,6 +205,9 @@ capas, pensadas para seguir funcionando aunque alguien lea este código:
 
 Además:
 - El navegador nunca habla con Supabase; solo el servidor tiene la llave, y la `service_role` no se usa.
+  Tampoco para el login: la sesión va en cookies `httpOnly` que solo lee el servidor, verificada con
+  `getClaims()` (revisa la firma del token, no se fía de la cookie). `/auth/callback` solo redirige a rutas
+  del propio sitio, y Supabase solo regresa a las URLs de su lista.
 - Vercel Hobby y Supabase Free no cobran por exceso: en el peor caso se frenan, no llega factura.
 - El ranking no contará boletas sueltas sino **una participación por cuenta** (con login), así que crear
   muchas boletas no sirve para subir.

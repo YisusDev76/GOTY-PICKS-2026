@@ -1,10 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { Cuenta } from "@/components/Cuenta";
 import { IconoPixel } from "@/components/IconoPixel";
 import { leerGanadores, puntajeAbierto } from "@/lib/ganadores";
 import { entraEnLiga, LIGAS, ranking, type IdLiga, type Liga } from "@/lib/puntaje";
 import { leerParticipantes } from "@/lib/ranking";
+import { navegadorEnApp, usuarioActual } from "@/lib/sesion";
+import { backendActivo } from "@/lib/supabase";
 
 export const metadata: Metadata = {
   title: "Ranking · GOTY Picks 2026",
@@ -29,11 +32,17 @@ const dosCifras = (n: number) => String(n).padStart(2, "0");
  * Ranking público. Se arma en cada visita (leerGanadores y leerParticipantes llaman a connection()):
  * la noche de la gala los ganadores se cargan en vivo y el ranking tiene que estar al día.
  * Un ranking por liga (Las 5, Las 10, Todas): cada quien compite en las que cubre su boleta.
+ * La cuenta (login con Google) se pide solo aquí; src/proxy.ts refresca su sesión antes de esta página.
  */
 export default async function Ranking({ searchParams }: PageProps<"/ranking">) {
-  const { liga: pedida } = await searchParams;
+  const { liga: pedida, login } = await searchParams;
   const liga = LIGAS.find((l) => l.id === pedida) ?? LIGAS.find((l) => l.id === LIGA_DEFAULT)!;
-  const [ganadores, participantes] = await Promise.all([leerGanadores(), leerParticipantes()]);
+  const [ganadores, participantes, usuario, enApp] = await Promise.all([
+    leerGanadores(),
+    leerParticipantes(),
+    usuarioActual(),
+    navegadorEnApp(),
+  ]);
   const abierto = puntajeAbierto();
 
   const filas = ranking(participantes, liga, ganadores);
@@ -52,6 +61,8 @@ export default async function Ranking({ searchParams }: PageProps<"/ranking">) {
         Un punto por cada <IconoPixel nombre="moneda" titulo="apuesta" /> que atinas. Si hay empate, gana quien
         acertó más <IconoPixel nombre="corazon" titulo="favoritos" /> y después quien guardó su boleta primero.
       </p>
+
+      {backendActivo() && <Cuenta usuario={usuario} enApp={enApp} fallo={login === "error"} />}
 
       <nav aria-label="Liga" className="mt-6 grid grid-cols-3 gap-2">
         {LIGAS.map((l) => (
