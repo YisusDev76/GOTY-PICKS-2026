@@ -14,7 +14,10 @@ export async function entrarConGoogle() {
 
   const { data, error } = await db.auth.signInWithOAuth({
     provider: "google",
-    options: { redirectTo: `${await origenPeticion()}/auth/callback?next=/ranking` },
+    // Sin query string: Supabase compara redirectTo con su lista (URL Configuration) y en sus comodines `*` no
+    // cruza "/". Con "?next=/ranking" no coincidía y Supabase regresaba a la Site URL (producción) sin sesión.
+    // /auth/callback ya vuelve a /ranking por defecto.
+    options: { redirectTo: `${await origenPeticion()}/auth/callback` },
   });
   if (error || !data.url) {
     console.error("Supabase signInWithOAuth", error);
