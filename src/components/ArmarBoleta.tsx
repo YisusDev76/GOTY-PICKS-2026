@@ -343,7 +343,14 @@ export function ArmarBoleta({
   const sel = estado.picks[cat] ?? { fav: null, bet: null };
   const esIgual = igual.has(cat);
   const lista = estaCompleta(cat);
-  const falta = "❤️, 💰 o ambos";
+  // Los iconos de píxel van a un múltiplo exacto de su dibujo (src/lib/pixel.ts) o se ven borrosos:
+  // corazón de 8 filas a 16/24 px, moneda de 10 filas a 20/30 px.
+  const falta = (
+    <span className="inline-flex items-center gap-1.5">
+      <IconoPixel nombre="corazon" titulo="corazón" className="text-[16px]" />,
+      <IconoPixel nombre="moneda" titulo="moneda" className="text-[20px]" /> o ambos
+    </span>
+  );
 
   return (
     <main className="mx-auto w-full max-w-3xl px-4 pt-6">
@@ -402,15 +409,24 @@ export function ArmarBoleta({
             </h2>
             <p className="text-xs text-tenue">{categoria.nombreOriginal}</p>
           </div>
-          <span className="shrink-0 text-sm">
-            <span className={sel.fav != null ? "" : "opacity-25"}>❤️</span>{" "}
-            <span className={sel.bet != null ? "" : "opacity-25"}>💰</span>
+          <span className="flex shrink-0 items-center gap-2">
+            <IconoPixel
+              nombre="corazon"
+              titulo={sel.fav != null ? "Ya elegiste tu corazón" : "Falta tu corazón"}
+              className={`text-[16px] ${sel.fav != null ? "" : "opacity-25"}`}
+            />
+            <IconoPixel
+              nombre="moneda"
+              titulo={sel.bet != null ? "Ya elegiste tu moneda" : "Falta tu moneda"}
+              className={`text-[20px] ${sel.bet != null ? "" : "opacity-25"}`}
+            />
           </span>
         </div>
         <p className="mt-2 text-sm text-tenue">
-          Toca <span className="text-amor">❤️</span> si quieres que gane y <span className="text-oro">💰</span> si
+          Toca <IconoPixel nombre="corazon" titulo="corazón" className="mx-0.5 align-[-0.15em] text-[16px]" /> si
+          quieres que gane y <IconoPixel nombre="moneda" titulo="moneda" className="mx-0.5 align-[-0.25em] text-[20px]" /> si
           apostarías por él. Toca la portada para marcar los dos. ¿No los conoces? Con tu{" "}
-          <span className="text-oro">💰</span> basta.
+          <IconoPixel nombre="moneda" titulo="moneda" className="mx-0.5 align-[-0.25em] text-[20px]" /> basta.
         </p>
 
         {esIgual && (
@@ -537,22 +553,22 @@ function TarjetaNominado({
           onClick={onFav}
           aria-pressed={esFav}
           aria-label={`Quiero que gane ${nominado.titulo}`}
-          className={`h-11 rounded-full border text-lg transition ${
+          className={`flex h-11 items-center justify-center rounded-full border transition ${
             esFav ? "border-amor bg-amor/20" : "border-borde bg-panel opacity-70"
           }`}
         >
-          ❤️
+          <IconoPixel nombre="corazon" className="text-[24px]" />
         </button>
         <button
           type="button"
           onClick={onBet}
           aria-pressed={esBet}
           aria-label={`Apostaría por ${nominado.titulo}`}
-          className={`h-11 rounded-full border text-lg transition ${
+          className={`flex h-11 items-center justify-center rounded-full border transition ${
             esBet ? "border-oro bg-oro/20" : "border-borde bg-panel opacity-70"
           }`}
         >
-          💰
+          <IconoPixel nombre="moneda" className="text-[30px]" />
         </button>
       </div>
     </li>
