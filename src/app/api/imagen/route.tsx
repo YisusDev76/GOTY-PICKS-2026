@@ -116,15 +116,20 @@ function Boleta({
   const abajo = historia ? 160 : 78;
   const anchoUtil = ancho - lado * 2;
   const alturaEncabezado = (historia ? 300 : 270) - (nombre ? 0 : 60);
-  // El pie crece con el veredicto (título en serif) y con la línea del Juego del Año.
-  const alturaVeredicto = 58;
-  const alturaGoty = 38;
-  const alturaPie = 96 + (juicio ? alturaVeredicto : 0) + (corazonVsCartera ? alturaGoty : 0);
   const separacion = 24;
-  // El cartel cede al pie lo que este creció (hasta una cuarta parte), para que las filas no se achiquen.
   const base = goty ? alturaCartel(historia, picks.length) : null;
+  // Sin carátulas (boleta casi completa, o sin Juego del Año) no hay cartel que ceda espacio: el pie crece lo
+  // menos posible. El veredicto va más chico y la línea del GOTY se omite, porque la franja ya pone ❤️ y 💰 juntos.
+  const holgado = base?.caratulas === true;
+  const mostrarGoty = holgado ? corazonVsCartera : null;
+  const letraVeredicto = holgado ? 46 : 36;
+  // El pie crece con el veredicto (título en serif) y con la línea del Juego del Año.
+  const alturaVeredicto = Math.round(letraVeredicto * 1.1) + 7;
+  const alturaGoty = 38;
+  const alturaPie = 96 + (juicio ? alturaVeredicto : 0) + (mostrarGoty ? alturaGoty : 0);
+  // El cartel cede al pie lo que este creció (hasta una cuarta parte), para que las filas no se achiquen.
   const cartel =
-    base && base.caratulas ? { ...base, alto: Math.max(Math.round(base.alto * 0.75), base.alto - (alturaPie - 96)) } : base;
+    base && holgado ? { ...base, alto: Math.max(Math.round(base.alto * 0.75), base.alto - (alturaPie - 96)) } : base;
   const alturaCartelTotal = cartel ? cartel.alto + separacion : 0;
   // Con casi todas las categorías, el post (poco alto) va en tres columnas para que cada fila tenga aire.
   const columnas = !historia && picks.length > 20 ? 3 : picks.length > 8 ? 2 : 1;
@@ -272,7 +277,7 @@ function Boleta({
                 marginTop: "auto",
                 fontFamily: "Instrument Serif",
                 fontStyle: "italic",
-                fontSize: 46,
+                fontSize: letraVeredicto,
                 lineHeight: 1.1,
                 color: tema.acento,
               }}
@@ -280,9 +285,9 @@ function Boleta({
               {juicio.titulo}
             </div>
           )}
-          {corazonVsCartera && (
+          {mostrarGoty && (
             <div style={{ display: "flex", marginTop: juicio ? 6 : "auto", fontSize: 26, fontWeight: 800, color: C.marfil }}>
-              {corazonVsCartera}
+              {mostrarGoty}
             </div>
           )}
           <div
@@ -290,7 +295,7 @@ function Boleta({
               display: "flex",
               justifyContent: "space-between",
               alignItems: "center",
-              marginTop: juicio || corazonVsCartera ? 10 : "auto",
+              marginTop: juicio || mostrarGoty ? 10 : "auto",
               fontSize: 26,
               color: tema.tenue,
             }}
