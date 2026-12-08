@@ -1,22 +1,36 @@
 import { ImageResponse } from "next/og";
 import { C, caratula, dominio, fondoDe, fuentes, Icono, Marco, oroFoil } from "@/lib/imagen";
-import { decodificar, FORMATOS, iniciales, legible, limpiarNombre, type Formato, type PickLegible } from "@/lib/picks";
+import {
+  contenidaEn,
+  decodificar,
+  fechaSello,
+  FORMATOS,
+  iniciales,
+  legible,
+  limpiarNombre,
+  type Formato,
+  type Pick,
+  type PickLegible,
+} from "@/lib/picks";
+import { supabase } from "@/lib/supabase";
 import { imagenTrama, rgba, temaDe, type Tema } from "@/lib/temas";
 import { lineaGoty, veredicto, type Veredicto } from "@/lib/veredicto";
 
 /**
- * GET /api/imagen?p=<codigo>&n=<nombre>&f=post|historia
+ * GET /api/imagen?p=<codigo>&n=<nombre>&f=post|historia[&b=<folio>]
  *
  * Genera la imagen "instagrameable" en el servidor con next/og (Satori):
  * escribes JSX con estilos inline y sale un PNG. Ojo: Satori solo entiende
  * flexbox (nada de grid) y cada <div> con varios hijos necesita display:flex.
  * Colores, fuentes, iconos y marco: src/lib/imagen.tsx (compartidos con opengraph-image). El terciopelo, los
  * filetes y la trama salen del tema de la boleta (src/lib/temas.ts): los del Juego del Año que marcaste.
+ * Con `b`, el pie lleva el link de esa boleta guardada y la fecha de su sello (ver `selloDe`).
  */
 
 export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
-  const todos = legible(decodificar(searchParams.get("p")));
+  const picks = decodificar(searchParams.get("p"));
+  const todos = legible(picks);
   const nombre = limpiarNombre(searchParams.get("n"));
   const formato: Formato = searchParams.get("f") === "historia" ? "historia" : "post";
   const { ancho, alto } = FORMATOS[formato];
@@ -33,6 +47,7 @@ export async function GET(request: Request) {
   // Sobre lo que sale en la imagen (que puede ser un recorte de "Las 5" o "Las 10"), no sobre la boleta entera.
   const juicio = veredicto(todos);
   const corazonVsCartera = lineaGoty(todos);
+  const sello = await selloDe(searchParams.get("b"), picks);
 
   return new ImageResponse(
     <Boleta
@@ -46,6 +61,7 @@ export async function GET(request: Request) {
       tema={tema}
       juicio={juicio}
       corazonVsCartera={corazonVsCartera}
+      sello={sello}
     />,
     {
       width: ancho,
@@ -57,6 +73,21 @@ export async function GET(request: Request) {
       },
     },
   );
+}
+
+type Sello = { folio: string; fecha: string };
+
+/**
+ * El folio y la fecha de la boleta guardada /b/<folio>, solo si existe y contiene los picks de la imagen (la
+ * imagen puede ser su recorte de "Las 5"). Así nadie imprime un folio ajeno. Si no, null: la imagen sale sin él.
+ */
+async function selloDe(folio: string | null, picks: Pick[]): Promise<Sello | null> {
+  const db = supabase();
+  if (!db || !folio || !/^[a-z0-9]{8}$/.test(folio)) return null;
+  const { data, error } = await db.from("boletas").select("codigo, creada_en").eq("id", folio).maybeSingle();
+  if (error) console.error("Supabase sello de la imagen", error);
+  if (!data || !contenidaEn(picks, decodificar(data.codigo))) return null;
+  return { folio, fecha: fechaSello(new Date(data.creada_en as string)) };
 }
 
 type Voto = "corazon" | "moneda";
@@ -95,6 +126,7 @@ function Boleta({
   tema,
   juicio,
   corazonVsCartera,
+  sello,
 }: {
   goty: PickLegible | null;
   portadas: Portadas;
@@ -106,6 +138,7 @@ function Boleta({
   tema: Tema;
   juicio: Veredicto | null;
   corazonVsCartera: string | null;
+  sello: Sello | null;
 }) {
   const historia = alto > 1500;
   const margenMarco = 30;
@@ -300,8 +333,15 @@ function Boleta({
               color: tema.tenue,
             }}
           >
-            <span>¿Y los tuyos? Arma tu boleta</span>
-            <span style={{ fontFamily: "Silkscreen", fontSize: 24, color: tema.acento }}>10 dic 2026</span>
+            {/* Con sello: dónde ver la boleta completa y desde cuándo está así. */}
+            {sello ? (
+              <span>{`Completa en ${sitio}/b/${sello.folio}`}</span>
+            ) : (
+              <span>¿Y los tuyos? Arma tu boleta</span>
+            )}
+            <span style={{ fontFamily: "Silkscreen", fontSize: 24, color: tema.acento }}>
+              {sello ? `Sellada ${sello.fecha}` : "10 dic 2026"}
+            </span>
           </div>
         </div>
       </div>

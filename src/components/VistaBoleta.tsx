@@ -1,5 +1,5 @@
 import type { Nominado } from "@/data/nominados";
-import { legible, type Pick } from "@/lib/picks";
+import { fechaSello, legible, type Pick } from "@/lib/picks";
 import { puntuar, type Ganadores } from "@/lib/puntaje";
 import { imagenTrama, temaDe, type Tema } from "@/lib/temas";
 import { lineaGoty, mismoJuego, veredicto } from "@/lib/veredicto";
@@ -57,17 +57,20 @@ function variablesTema(tema: Tema): CSSProperties | undefined {
  *
  * Con `ganadores` (desde el pre-show), cada categoría ya anunciada lleva palomita o tache y el pie
  * muestra el marcador. `tardia` avisa que la boleta se guardó cuando ya había premios entregados.
+ * `sellada` (solo en /b/<id>): cuándo se guardó. Esa boleta ya no cambia, y el pie lo dice junto al folio.
  */
 export function VistaBoleta({
   picks,
   nombre,
   folio,
+  sellada,
   ganadores,
   tardia = false,
 }: {
   picks: Pick[];
   nombre: string;
   folio?: string;
+  sellada?: Date;
   ganadores?: Ganadores;
   tardia?: boolean;
 }) {
@@ -182,10 +185,22 @@ export function VistaBoleta({
             {folio && <p className="shrink-0 font-pixel text-base text-acento/80">#{folio}</p>}
           </div>
         )}
-        {tardia && (
-          <p className="mt-3 text-sm leading-snug text-tenue">
+        {/* El sello, en su propia línea: junto al folio le quitaría ancho al veredicto en el celular. */}
+        {sellada && (
+          <p className="mt-4 font-pixel text-base text-acento/80">
+            <time dateTime={sellada.toISOString()}>Sellada {fechaSello(sellada, true)}</time>
+          </p>
+        )}
+        {tardia ? (
+          <p className={`text-sm leading-snug text-tenue ${sellada ? "mt-1" : "mt-3"}`}>
             Guardada cuando la gala ya había empezado: no cuenta como predicción.
           </p>
+        ) : (
+          sellada && (
+            <p className="mt-1 text-sm leading-snug text-tenue text-pretty">
+              Hora del centro de México. Esta boleta ya no se puede editar: cualquier cambio sale con otro folio.
+            </p>
+          )
         )}
       </div>
     </section>
