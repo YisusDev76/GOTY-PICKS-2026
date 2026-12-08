@@ -2,6 +2,7 @@ import type { Nominado } from "@/data/nominados";
 import { legible, type Pick } from "@/lib/picks";
 import { puntuar, type Ganadores } from "@/lib/puntaje";
 import { IconoPixel } from "./IconoPixel";
+import { Portada } from "./Portada";
 
 const mismoJuego = (a: Nominado | null, b: Nominado | null) =>
   a != null && b != null && a.titulo === b.titulo && a.detalle === b.detalle;
@@ -49,6 +50,9 @@ export function VistaBoleta({
   const conAmbos = filas.filter((f) => f.fav != null && f.bet != null).length;
   const coinciden = filas.filter((f) => mismoJuego(f.fav, f.bet)).length;
   const puntaje = ganadores ? puntuar(picks, ganadores) : null;
+  // El Juego del Año (la principal 1) va primero, en su cartel; las demás siguen en su orden.
+  const iGoty = filas.findIndex((f) => f.categoria.principal === 1);
+  const orden = filas.map((_, i) => i).filter((i) => i !== iGoty);
   const hayPuntaje = puntaje != null && puntaje.anunciadas > 0;
 
   return (
@@ -73,8 +77,11 @@ export function VistaBoleta({
           </span>
         </p>
 
-        <ul className="mt-6 border-t border-oro/25">
-          {filas.map(({ categoria, fav, bet }, i) => {
+        {iGoty >= 0 && <CartelGoty pick={picks[iGoty]} ganador={ganadores?.get(picks[iGoty].cat)} />}
+
+        <ul className={`mt-6 ${iGoty >= 0 ? "" : "border-t border-oro/25"}`}>
+          {orden.map((i) => {
+            const { categoria, fav, bet } = filas[i];
             const pick = picks[i];
             const ganador = ganadores?.get(pick.cat);
             const anunciada = ganador !== undefined;
@@ -172,5 +179,78 @@ function Linea({
       <span className={`font-semibold ${acerto === false ? "text-marfil/60" : ""}`}>{nominado.titulo}</span>
       <Marca acerto={acerto} />
     </p>
+  );
+}
+
+/**
+ * El Juego del Año como cartel: boleto dentro del boleto, con la estatuilla y las carátulas de tu corazón y tu
+ * apuesta (una sola si van con el mismo juego). Es lo mismo que el cartel de la imagen para Instagram.
+ */
+function CartelGoty({ pick, ganador }: { pick: Pick; ganador: number | undefined }) {
+  const [{ categoria, fav, bet }] = legible([pick]);
+  const anunciada = ganador !== undefined;
+  const acerto = (n: number | null) => (anunciada ? n === ganador : undefined);
+  const nadie = anunciada && pick.fav !== ganador && pick.bet !== ganador;
+  const votos: { iconos: ("corazon" | "moneda")[]; nominado: Nominado; indice: number | null; anillo: string }[] =
+    mismoJuego(fav, bet)
+      ? [{ iconos: ["corazon", "moneda"], nominado: fav!, indice: pick.bet, anillo: "ring-oro" }]
+      : [
+          ...(fav ? [{ iconos: ["corazon" as const], nominado: fav, indice: pick.fav, anillo: "ring-amor" }] : []),
+          ...(bet ? [{ iconos: ["moneda" as const], nominado: bet, indice: pick.bet, anillo: "ring-oro" }] : []),
+        ];
+  const titulo = { corazon: "Quiero que gane", moneda: "Apostaría" } as const;
+  // Múltiplos exactos del dibujo (corazón de 8 filas, moneda de 10) para que el píxel salga nítido.
+  const tam = { corazon: "text-[16px]", moneda: "text-[20px]" } as const;
+
+  return (
+    <section aria-labelledby="titulo-goty" className="marco chaflan mt-6 [--corte:12px]">
+      <div className="marco-dentro chaflan bg-[radial-gradient(ellipse_80%_55%_at_50%_0%,rgb(251_227_161/0.12),transparent_70%)] px-4 pb-4 pt-4 [--corte:11.6px]">
+        <h2 id="titulo-goty" className="flex items-center gap-3 font-display text-3xl leading-tight">
+          <IconoPixel nombre="estatuilla" className="text-[30px]" />
+          <span className="texto-oro pb-0.5">{categoria.nombre}</span>
+        </h2>
+
+        {votos.length === 2 ? (
+          <div className="mt-4 grid grid-cols-2 gap-4">
+            {votos.map((v) => (
+              <div key={v.iconos.join()}>
+                <Portada nominado={v.nominado} className={`ring-2 ring-offset-2 ring-offset-panel ${v.anillo}`} />
+                <p className="mt-2.5 flex items-start gap-2 font-semibold leading-snug">
+                  <IconoPixel nombre={v.iconos[0]} titulo={titulo[v.iconos[0]]} className={`mt-0.5 shrink-0 ${tam[v.iconos[0]]}`} />
+                  <span className={acerto(v.indice) === false ? "text-marfil/60" : ""}>{v.nominado.titulo}</span>
+                  <Marca acerto={acerto(v.indice)} />
+                </p>
+              </div>
+            ))}
+          </div>
+        ) : (
+          votos.map((v) => (
+            <div key={v.iconos.join()} className="mt-4 grid grid-cols-[minmax(0,9rem)_1fr] items-center gap-4">
+              <Portada nominado={v.nominado} className={`ring-2 ring-offset-2 ring-offset-panel ${v.anillo}`} />
+              <div>
+                <p className="flex gap-1.5">
+                  {v.iconos.map((n) => (
+                    <IconoPixel key={n} nombre={n} titulo={titulo[n]} className={tam[n]} />
+                  ))}
+                </p>
+                <p className="mt-2 flex items-start gap-2 text-lg font-semibold leading-snug">
+                  {v.nominado.titulo}
+                  <Marca acerto={acerto(v.indice)} />
+                </p>
+                <p className="mt-1 text-sm text-tenue">
+                  {v.iconos.length === 2 ? "Tu corazón y tu apuesta" : titulo[v.iconos[0]]}
+                </p>
+              </div>
+            </div>
+          ))
+        )}
+
+        {nadie && (
+          <p className="mt-3 text-sm text-tenue">
+            Ganó <span className="font-semibold text-marfil/85">{categoria.nominados[ganador].titulo}</span>
+          </p>
+        )}
+      </div>
+    </section>
   );
 }
