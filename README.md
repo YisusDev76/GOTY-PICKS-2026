@@ -331,9 +331,9 @@ la vista previa del sitio y el favicon.
 
 ### Pendientes de diseño (en orden de prioridad)
 
-1. **Botones ❤️/💰 de cada nominado** (`ArmarBoleta.tsx`, `TarjetaNominado`): cambiar los emoji por
-   `IconoPixel` (también en la pista de arriba y en el indicador junto al título) y darles estados con más
-   carácter. Conservar el borde cónico rojo→oro de "los dos al mismo juego".
+1. **Botones ❤️/💰 de cada nominado** (`ArmarBoleta.tsx`, `TarjetaNominado`): ✅ los emoji ya son `IconoPixel`
+   (botones, pista de arriba, indicador junto al título y "te falta…"), a tamaños exactos de su dibujo. Falta
+   darles estados con más carácter. Conservar el borde cónico rojo→oro de "los dos al mismo juego".
 2. **Encabezado del carrusel y barra de progreso**: las pastillas "← Categorías" / "Ver boleta", los
    segmentos de progreso y el botón "Siguiente" (pasar a `boton-oro chaflan`). El título de la categoría
    hereda la serif en mayúsculas: decidir si se queda así o pasa a minúsculas.
@@ -436,7 +436,8 @@ No se hace ahora; todo esto se puede agregar después sin romper los links de 20
 ## Ideas para después
 
 - Estadísticas de la comunidad ("el 62% apuesta por GTA VI") con una vista SQL sobre `participaciones`.
-- Portadas reales.
+- **Mejor Actuación con carátula**: cada actor está nominado por un juego (va en `detalle`). Podría mostrar la
+  carátula de ese juego en vez del monograma; dos actores del mismo juego compartirían imagen.
 - Ranking del minijuego de la 404 para quienes tengan cuenta: guardar el mejor tiempo (y quizá los toques)
   en Supabase y mostrar el top. Hoy el HI-SCORE vive solo en el `localStorage` de cada navegador.
 - Dominio propio (~USD 10–15 al año) si la app circula fuera de los grupos propios. `*.vercel.app` sigue

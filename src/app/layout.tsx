@@ -39,8 +39,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         {children}
         {/* El hueco para la barra fija solo hace falta en las pantallas que la tienen. */}
         <footer className="mt-auto px-4 pb-8 pt-10 text-center text-xs text-tenue group-has-[[data-barra-inferior]]:pb-28">
-          Proyecto de fans, sin relación oficial con The Game Awards. Los nombres de juegos pertenecen a
-          sus dueños.
+          Proyecto de fans, sin relación oficial con The Game Awards. Los nombres y las carátulas de los juegos
+          pertenecen a sus dueños; carátulas vía IGDB.
           <Link
             href="/the-game-awards-2026"
             className="mt-2 block underline decoration-borde underline-offset-4 hover:text-marfil"
