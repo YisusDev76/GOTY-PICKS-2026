@@ -7,6 +7,7 @@ import { Exportar } from "@/components/Exportar";
 import { VistaBoleta } from "@/components/VistaBoleta";
 import { leerGanadores, puntajeDesde } from "@/lib/ganadores";
 import { decodificar, limpiarNombre, urlImagen } from "@/lib/picks";
+import { vistaPrevia } from "@/lib/veredicto";
 import { supabase } from "@/lib/supabase";
 
 type Props = PageProps<"/b/[id]">;
@@ -33,7 +34,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return {
     title: titulo,
     robots: { index: false },
-    openGraph: { title: titulo, images: [urlImagen(boleta.codigo, boleta.nombre, "post")] },
+    openGraph: { ...vistaPrevia(titulo, boleta.picks), images: [urlImagen(boleta.codigo, boleta.nombre, "post")] },
     twitter: { card: "summary_large_image" },
   };
 }

@@ -5,6 +5,7 @@ import { Exportar } from "@/components/Exportar";
 import { VistaBoleta } from "@/components/VistaBoleta";
 import { leerGanadores } from "@/lib/ganadores";
 import { codificar, decodificar, limpiarNombre, urlImagen } from "@/lib/picks";
+import { vistaPrevia } from "@/lib/veredicto";
 import { backendActivo } from "@/lib/supabase";
 
 type Props = PageProps<"/resultado">;
@@ -24,7 +25,7 @@ export async function generateMetadata({ searchParams }: Props): Promise<Metadat
   return {
     title: titulo,
     robots: { index: false },
-    openGraph: { title: titulo, images: [urlImagen(codigo, nombre, "post")] },
+    openGraph: { ...vistaPrevia(titulo, picks), images: [urlImagen(codigo, nombre, "post")] },
     twitter: { card: "summary_large_image" },
   };
 }

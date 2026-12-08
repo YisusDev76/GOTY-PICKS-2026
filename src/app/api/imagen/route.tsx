@@ -2,6 +2,7 @@ import { ImageResponse } from "next/og";
 import { C, caratula, dominio, fondoDe, fuentes, Icono, Marco, oroFoil } from "@/lib/imagen";
 import { decodificar, FORMATOS, iniciales, legible, limpiarNombre, type Formato, type PickLegible } from "@/lib/picks";
 import { imagenTrama, rgba, temaDe, type Tema } from "@/lib/temas";
+import { lineaGoty, veredicto, type Veredicto } from "@/lib/veredicto";
 
 /**
  * GET /api/imagen?p=<codigo>&n=<nombre>&f=post|historia
@@ -29,6 +30,9 @@ export async function GET(request: Request) {
   const resto = todos.filter((p) => p !== goty);
   const portadas = goty ? await caratulasDe(goty) : { fav: null, bet: null };
   const tema = temaDe(todos);
+  // Sobre lo que sale en la imagen (que puede ser un recorte de "Las 5" o "Las 10"), no sobre la boleta entera.
+  const juicio = veredicto(todos);
+  const corazonVsCartera = lineaGoty(todos);
 
   return new ImageResponse(
     <Boleta
@@ -40,6 +44,8 @@ export async function GET(request: Request) {
       alto={alto}
       sitio={dominio(request)}
       tema={tema}
+      juicio={juicio}
+      corazonVsCartera={corazonVsCartera}
     />,
     {
       width: ancho,
@@ -87,6 +93,8 @@ function Boleta({
   alto,
   sitio,
   tema,
+  juicio,
+  corazonVsCartera,
 }: {
   goty: PickLegible | null;
   portadas: Portadas;
@@ -96,6 +104,8 @@ function Boleta({
   alto: number;
   sitio: string;
   tema: Tema;
+  juicio: Veredicto | null;
+  corazonVsCartera: string | null;
 }) {
   const historia = alto > 1500;
   const margenMarco = 30;
@@ -106,9 +116,15 @@ function Boleta({
   const abajo = historia ? 160 : 78;
   const anchoUtil = ancho - lado * 2;
   const alturaEncabezado = (historia ? 300 : 270) - (nombre ? 0 : 60);
-  const alturaPie = 96;
+  // El pie crece con el veredicto (título en serif) y con la línea del Juego del Año.
+  const alturaVeredicto = 58;
+  const alturaGoty = 38;
+  const alturaPie = 96 + (juicio ? alturaVeredicto : 0) + (corazonVsCartera ? alturaGoty : 0);
   const separacion = 24;
-  const cartel = goty ? alturaCartel(historia, picks.length) : null;
+  // El cartel cede al pie lo que este creció (hasta una cuarta parte), para que las filas no se achiquen.
+  const base = goty ? alturaCartel(historia, picks.length) : null;
+  const cartel =
+    base && base.caratulas ? { ...base, alto: Math.max(Math.round(base.alto * 0.75), base.alto - (alturaPie - 96)) } : base;
   const alturaCartelTotal = cartel ? cartel.alto + separacion : 0;
   // Con casi todas las categorías, el post (poco alto) va en tres columnas para que cada fila tenga aire.
   const columnas = !historia && picks.length > 20 ? 3 : picks.length > 8 ? 2 : 1;
@@ -249,12 +265,32 @@ function Boleta({
         {/* Línea de corte y pie */}
         <div style={{ display: "flex", flexDirection: "column", height: alturaPie - 24, marginTop: "auto" }}>
           <Perforado ancho={anchoUtil} color={tema.acentoOscuro} />
+          {juicio && (
+            <div
+              style={{
+                display: "flex",
+                marginTop: "auto",
+                fontFamily: "Instrument Serif",
+                fontStyle: "italic",
+                fontSize: 46,
+                lineHeight: 1.1,
+                color: tema.acento,
+              }}
+            >
+              {juicio.titulo}
+            </div>
+          )}
+          {corazonVsCartera && (
+            <div style={{ display: "flex", marginTop: juicio ? 6 : "auto", fontSize: 26, fontWeight: 800, color: C.marfil }}>
+              {corazonVsCartera}
+            </div>
+          )}
           <div
             style={{
               display: "flex",
               justifyContent: "space-between",
               alignItems: "center",
-              marginTop: "auto",
+              marginTop: juicio || corazonVsCartera ? 10 : "auto",
               fontSize: 26,
               color: tema.tenue,
             }}

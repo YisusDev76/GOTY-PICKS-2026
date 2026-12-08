@@ -2,12 +2,10 @@ import type { Nominado } from "@/data/nominados";
 import { legible, type Pick } from "@/lib/picks";
 import { puntuar, type Ganadores } from "@/lib/puntaje";
 import { imagenTrama, temaDe, type Tema } from "@/lib/temas";
+import { lineaGoty, mismoJuego, veredicto } from "@/lib/veredicto";
 import type { CSSProperties } from "react";
 import { IconoPixel } from "./IconoPixel";
 import { Portada } from "./Portada";
-
-const mismoJuego = (a: Nominado | null, b: Nominado | null) =>
-  a != null && b != null && a.titulo === b.titulo && a.detalle === b.detalle;
 
 /** Resumen al pie del boleto: en cuántas categorías corazón y apuesta van con el mismo juego. */
 function resumen(coinciden: number, total: number): string {
@@ -83,6 +81,9 @@ export function VistaBoleta({
   const orden = filas.map((_, i) => i).filter((i) => i !== iGoty);
   const hayPuntaje = puntaje != null && puntaje.anunciadas > 0;
   const tema = temaDe(filas);
+  // El veredicto (con 5 o más categorías con ❤️ y 💰) reemplaza al resumen; la línea del GOTY va aparte.
+  const juicio = veredicto(filas);
+  const corazonVsCartera = lineaGoty(filas);
 
   return (
     <section className="marco chaflan [--corte:16px]" style={variablesTema(tema)}>
@@ -169,9 +170,15 @@ export function VistaBoleta({
           </>
         ) : (
           <div className="mt-4 flex items-end justify-between gap-4">
-            <p className="max-w-[30ch] text-sm leading-snug text-tenue">
-              {conAmbos > 0 && resumen(coinciden, conAmbos)}
-            </p>
+            <div className="max-w-[34ch]">
+              {juicio && (
+                <p className="font-display text-2xl italic leading-tight text-acento text-balance">{juicio.titulo}</p>
+              )}
+              <p className={`text-sm leading-snug text-tenue ${juicio ? "mt-1" : ""}`}>
+                {juicio ? juicio.linea : conAmbos > 0 && resumen(coinciden, conAmbos)}
+              </p>
+              {corazonVsCartera && <p className="mt-1 text-sm leading-snug text-marfil/85">{corazonVsCartera}</p>}
+            </div>
             {folio && <p className="shrink-0 font-pixel text-base text-acento/80">#{folio}</p>}
           </div>
         )}
