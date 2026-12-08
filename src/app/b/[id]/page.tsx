@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { cache } from "react";
+import { EntrarRanking } from "@/components/EntrarRanking";
 import { Exportar } from "@/components/Exportar";
 import { VistaBoleta } from "@/components/VistaBoleta";
 import { leerGanadores, puntajeDesde } from "@/lib/ganadores";
@@ -51,6 +52,7 @@ export default async function BoletaCompartida({ params }: Props) {
       <Link href="/" className="boton-oro chaflan mt-6 block px-6 py-4 text-center [--corte:10px]">
         Arma tu propia boleta
       </Link>
+      <EntrarRanking codigo={boleta.codigo} ajena />
       <Exportar codigo={boleta.codigo} nombre={boleta.nombre} backend idGuardado={id} />
     </main>
   );

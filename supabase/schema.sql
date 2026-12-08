@@ -121,3 +121,54 @@ create policy "leer perfiles" on public.perfiles
 drop policy if exists "leer participaciones" on public.participaciones;
 create policy "leer participaciones" on public.participaciones
   for select to anon, authenticated using (true);
+
+-- ---------------------------------------------------------------------------------------------------------
+-- Escribir perfiles y participaciones (v1.6.0, "Entrar al ranking"). Se puede volver a correr.
+-- Cada quien crea y edita SOLO su fila (auth.uid()), y SOLO antes del cierre. Lo hace cumplir la base, no la
+-- app: aunque alguien hable directo con Supabase con su sesión, después del cierre no puede cambiar nada.
+-- Sin delete: una participación no se puede borrar desde la app (si alguien lo pide, se borra aquí a mano).
+
+-- El cierre: el inicio del pre-show. TIENE QUE COINCIDIR con `inicioPreshow` de src/data/ediciones/2026.ts.
+create or replace function public.cierre_participaciones() returns timestamptz
+language sql immutable set search_path = '' as $$
+  select '2026-12-10 16:00:00-08'::timestamptz;
+$$;
+grant execute on function public.cierre_participaciones() to anon, authenticated;
+
+-- Permisos por columna: creada_en y actualizada_en las pone siempre la base.
+grant insert (id, alias), update (alias) on public.perfiles to authenticated;
+grant insert (usuario_id, codigo), update (codigo) on public.participaciones to authenticated;
+
+drop policy if exists "crear mi perfil" on public.perfiles;
+create policy "crear mi perfil" on public.perfiles
+  for insert to authenticated
+  with check (id = (select auth.uid()) and now() < public.cierre_participaciones());
+
+drop policy if exists "editar mi perfil" on public.perfiles;
+create policy "editar mi perfil" on public.perfiles
+  for update to authenticated
+  using (id = (select auth.uid()) and now() < public.cierre_participaciones())
+  with check (id = (select auth.uid()) and now() < public.cierre_participaciones());
+
+drop policy if exists "crear mi participacion" on public.participaciones;
+create policy "crear mi participacion" on public.participaciones
+  for insert to authenticated
+  with check (usuario_id = (select auth.uid()) and now() < public.cierre_participaciones());
+
+drop policy if exists "editar mi participacion" on public.participaciones;
+create policy "editar mi participacion" on public.participaciones
+  for update to authenticated
+  using (usuario_id = (select auth.uid()) and now() < public.cierre_participaciones())
+  with check (usuario_id = (select auth.uid()) and now() < public.cierre_participaciones());
+
+-- Desempate honesto: actualizada_en = la hora real del último guardado, la mande quien la mande.
+create or replace function public.sellar_participacion() returns trigger
+language plpgsql set search_path = '' as $$
+begin
+  new.actualizada_en := now();
+  return new;
+end $$;
+
+drop trigger if exists sellar_participacion on public.participaciones;
+create trigger sellar_participacion before update on public.participaciones
+  for each row execute function public.sellar_participacion();

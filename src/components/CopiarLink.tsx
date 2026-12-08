@@ -2,12 +2,15 @@
 
 import { useState } from "react";
 
-/** Copia la URL de esta página, para pegarla en Chrome o Safari cuando el navegador de una app no deja entrar. */
-export function CopiarLink() {
+/**
+ * Copia la URL de esta página, para pegarla en Chrome o Safari cuando el navegador de una app no deja entrar.
+ * `completo`: con su query (en /resultado la boleta va en `?p=`); si no, sin ella (en /ranking no hace falta).
+ */
+export function CopiarLink({ completo = false }: { completo?: boolean }) {
   const [aviso, setAviso] = useState<string | null>(null);
 
   async function copiar() {
-    const url = window.location.href.split("?")[0];
+    const url = completo ? window.location.href : window.location.href.split("?")[0];
     try {
       await navigator.clipboard.writeText(url);
       setAviso("Link copiado ✔ Pégalo en Chrome o Safari.");

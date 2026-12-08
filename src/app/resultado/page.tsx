@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { EntrarRanking } from "@/components/EntrarRanking";
 import { Exportar } from "@/components/Exportar";
 import { VistaBoleta } from "@/components/VistaBoleta";
 import { leerGanadores } from "@/lib/ganadores";
@@ -50,6 +51,7 @@ export default async function Resultado({ searchParams }: Props) {
   return (
     <main className="mx-auto w-full max-w-xl px-4 pt-10">
       <VistaBoleta picks={picks} nombre={nombre} ganadores={ganadores} />
+      {backendActivo() && <EntrarRanking codigo={codigo} />}
       <Exportar codigo={codigo} nombre={nombre} backend={backendActivo()} />
     </main>
   );

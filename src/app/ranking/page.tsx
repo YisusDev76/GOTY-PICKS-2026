@@ -1,10 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
+import type { AvisoParticipacion } from "@/app/auth/acciones";
 import { Cuenta } from "@/components/Cuenta";
 import { IconoPixel } from "@/components/IconoPixel";
 import { leerGanadores, puntajeAbierto } from "@/lib/ganadores";
 import { entraEnLiga, LIGAS, ranking, type IdLiga, type Liga } from "@/lib/puntaje";
+import { leerMiParticipacion, leerPendiente, participacionesAbiertas } from "@/lib/participacion";
 import { leerParticipantes } from "@/lib/ranking";
 import { navegadorEnApp, usuarioActual } from "@/lib/sesion";
 import { backendActivo } from "@/lib/supabase";
@@ -18,6 +20,8 @@ export const metadata: Metadata = {
 const VISIBLES = 100;
 
 const LIGA_DEFAULT: IdLiga = "10";
+
+const AVISOS_VALIDOS: AvisoParticipacion[] = ["guardada", "alias", "alias-corto", "cerrada", "sin-boleta", "sesion", "error"];
 
 /** "1ST", "2ND", "3RD", "4TH"...: la voz de las tablas de récords de arcade. */
 function ordinal(n: number): string {
@@ -35,7 +39,7 @@ const dosCifras = (n: number) => String(n).padStart(2, "0");
  * La cuenta (login con Google) se pide solo aquí; src/proxy.ts refresca su sesión antes de esta página.
  */
 export default async function Ranking({ searchParams }: PageProps<"/ranking">) {
-  const { liga: pedida, login } = await searchParams;
+  const { liga: pedida, login, participacion } = await searchParams;
   const liga = LIGAS.find((l) => l.id === pedida) ?? LIGAS.find((l) => l.id === LIGA_DEFAULT)!;
   const [ganadores, participantes, usuario, enApp] = await Promise.all([
     leerGanadores(),
@@ -44,6 +48,10 @@ export default async function Ranking({ searchParams }: PageProps<"/ranking">) {
     navegadorEnApp(),
   ]);
   const abierto = puntajeAbierto();
+  const [mia, pendiente] = usuario
+    ? await Promise.all([leerMiParticipacion(usuario.id), leerPendiente()])
+    : [{ alias: null, participacion: null }, null];
+  const aviso = AVISOS_VALIDOS.find((a) => a === participacion) ?? null;
 
   const filas = ranking(participantes, liga, ganadores);
   const anunciadas = [...liga.cats].filter((c) => ganadores.has(c)).length;
@@ -62,7 +70,17 @@ export default async function Ranking({ searchParams }: PageProps<"/ranking">) {
         acertó más <IconoPixel nombre="corazon" titulo="favoritos" /> y después quien guardó su boleta primero.
       </p>
 
-      {backendActivo() && <Cuenta usuario={usuario} enApp={enApp} fallo={login === "error"} />}
+      {backendActivo() && (
+        <Cuenta
+          usuario={usuario}
+          enApp={enApp}
+          fallo={login === "error"}
+          mia={mia}
+          pendiente={pendiente}
+          abiertas={participacionesAbiertas()}
+          aviso={aviso}
+        />
+      )}
 
       <nav aria-label="Liga" className="mt-6 grid grid-cols-3 gap-2">
         {LIGAS.map((l) => (
@@ -90,7 +108,7 @@ export default async function Ranking({ searchParams }: PageProps<"/ranking">) {
 
           {participantes.length === 0 ? (
             <Vacio titulo="Aún no hay participaciones">
-              Muy pronto vas a poder entrar con tu cuenta y guardar tu boleta para competir. Mientras, ármala.
+              Sé la primera persona en la tabla: arma tu boleta y, al final, toca «Entrar al ranking».
             </Vacio>
           ) : !abierto ? (
             <Vacio titulo="El ranking abre en el pre-show">
