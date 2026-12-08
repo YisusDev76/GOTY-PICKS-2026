@@ -11,6 +11,7 @@ import { dibujoPixel, svgPixel } from "@/lib/pixel";
 // Mismos valores que los tokens de globals.css.
 export const C = {
   fondo: "#120e2a",
+  amor: "#e8173f",
   oro: "#eab84a",
   oroClaro: "#fbe3a1",
   oroOscuro: "#a8741f",
@@ -94,4 +95,22 @@ export function Marco({ margen, ancho, alto }: { margen: number; ancho: number; 
 /** Dominio público del sitio (sin https://) para escribirlo en las imágenes. */
 export function dominio(request?: Request): string {
   return process.env.VERCEL_PROJECT_PRODUCTION_URL ?? (request ? new URL(request.url).host : "localhost:3000");
+}
+
+/**
+ * Carátula de un juego como data URI, para Satori (que no entiende WebP: por eso hay copias JPG en
+ * src/assets/portadas, hechas por scripts/portadas.mjs). null si el juego no tiene. Se lee una vez por slug.
+ */
+const caratulas = new Map<string, Promise<string | null>>();
+export function caratula(slug: string | undefined): Promise<string | null> {
+  if (!slug || !/^[a-z0-9-]+$/.test(slug)) return Promise.resolve(null);
+  if (!caratulas.has(slug)) {
+    caratulas.set(
+      slug,
+      readFile(join(process.cwd(), "src/assets/portadas", `${slug}.jpg`))
+        .then((b) => `data:image/jpeg;base64,${b.toString("base64")}`)
+        .catch(() => null),
+    );
+  }
+  return caratulas.get(slug)!;
 }

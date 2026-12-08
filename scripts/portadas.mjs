@@ -1,5 +1,6 @@
 // Descarga las carátulas de los juegos desde IGDB (la base de datos de juegos de Twitch) y las guarda en
-// public/portadas/<slug>.webp, listas para servirse desde la propia app (mismo dominio, CDN de Vercel).
+// public/portadas/<slug>.webp, listas para servirse desde la propia app (mismo dominio, CDN de Vercel), y una
+// copia JPG en src/assets/portadas/<slug>.jpg para la imagen de Instagram (Satori no entiende WebP).
 // Se corre a mano, una vez por edición; la app nunca habla con IGDB.
 //
 //   node scripts/portadas.mjs                       → todos los juegos de src/data/juegos.ts sin portada
@@ -17,6 +18,7 @@ const ANCHO = 480; // 3:4. Tarjeta de ~173 px en celular a 3x y ~237 px en compu
 const ALTO = 640;
 const CALIDAD = 78;
 const DESTINO = "public/portadas";
+const DESTINO_JPG = "src/assets/portadas";
 
 process.loadEnvFile(".env.local");
 const { TWITCH_CLIENT_ID: id, TWITCH_CLIENT_SECRET: secreto } = process.env;
@@ -78,6 +80,7 @@ async function buscar(juego) {
 }
 
 mkdirSync(DESTINO, { recursive: true });
+mkdirSync(DESTINO_JPG, { recursive: true });
 const reporte = [];
 for (const juego of lista) {
   try {
@@ -88,11 +91,10 @@ for (const juego of lista) {
     }
     const url = `https://images.igdb.com/igdb/image/upload/t_cover_big_2x/${r.cover.image_id}.jpg`;
     const original = Buffer.from(await (await fetch(url)).arrayBuffer());
-    const webp = await sharp(original)
-      .resize(ANCHO, ALTO, { fit: "cover", position: "attention" })
-      .webp({ quality: CALIDAD })
-      .toBuffer();
+    const recorte = sharp(original).resize(ANCHO, ALTO, { fit: "cover", position: "attention" });
+    const webp = await recorte.clone().webp({ quality: CALIDAD }).toBuffer();
     writeFileSync(`${DESTINO}/${juego.slug}.webp`, webp);
+    writeFileSync(`${DESTINO_JPG}/${juego.slug}.jpg`, await recorte.clone().jpeg({ quality: 84, mozjpeg: true }).toBuffer());
     reporte.push({
       ...juego,
       estado: normal(r.name) === normal(juego.titulo) ? "ok" : "REVISAR",

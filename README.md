@@ -274,10 +274,17 @@ Vercel y caché de un día (`next.config.ts`). Nunca habla con IGDB, así que no
 
 1. Crea una app en https://dev.twitch.tv/console (OAuth Redirect `http://localhost`, tipo *Confidential*) y pon
    `TWITCH_CLIENT_ID` y `TWITCH_CLIENT_SECRET` en `.env.local`. Solo los usa el script, nunca la app ni Vercel.
-2. `node scripts/portadas.mjs` baja las que falten (480×640, WebP, ~40 KB) e imprime un reporte. Revisa las que
+2. `node scripts/portadas.mjs` baja las que falten (480×640, WebP, ~40 KB, más una copia JPG en
+   `src/assets/portadas/` para la imagen de Instagram, porque Satori no entiende WebP) e imprime un reporte. Revisa las que
    digan `REVISAR` y, a ojo, que no haya traído un juego viejo con el mismo nombre (pasó con Marathon, Screamer y
    Mixtape). Para corregir una: `node scripts/portadas.mjs marathon=250630` (el id de IGDB correcto).
 3. En `src/data/juegos.ts`, la ruta va una sola vez por juego: `portada: "/portadas/<slug>.webp"`.
+
+**Juego del Año, primero y en cartel**: en la boleta de la app (`VistaBoleta`) y en la imagen (`api/imagen`) la
+categoría principal 1 va antes que las demás, en un panel con filete de oro, la estatuilla y las carátulas de tu
+corazón y tu apuesta (una sola, más grande, si coinciden). En la imagen el cartel se adapta: carátulas grandes
+con Las 5, medianas con Las 10 y una franja sin carátulas con todas. En la historia (9:16) el texto deja libres
+arriba y abajo las zonas que tapan WhatsApp e Instagram.
 
 Los nominados que no son juegos (personas, equipos, series) se quedan con el monograma de oro, que además va
 siempre debajo de la carátula: si una imagen tarda, se ve el monograma y nunca un cuadro vacío. Mientras ves una
