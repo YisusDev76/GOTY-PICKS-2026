@@ -5,24 +5,24 @@
 
 begin;
 
-select set_config('request.jwt.claims', '{"sub":"<tu-uuid>","role":"authenticated"}', true);
+select set_config('request.jwt.claims', '{"sub":"543eea60-7d41-4495-9008-f445911ad233","role":"authenticated"}', true);
 set local role authenticated;
 
 -- 1) Abierto: tu propia fila se puede editar.
-update public.participaciones set codigo = codigo where usuario_id = '<tu-uuid>' returning 'abierto: 1 fila' as resultado;
+update public.participaciones set codigo = codigo where usuario_id = '543eea60-7d41-4495-9008-f445911ad233' returning 'abierto: 1 fila' as resultado;
 
 -- 2) Cerrado: se adelanta el cierre (solo dentro de esta transacción) y el mismo UPDATE ya no toca nada.
 reset role;
 create or replace function public.cierre_participaciones() returns timestamptz
 language sql immutable set search_path = '' as $$ select '2000-01-01 00:00:00+00'::timestamptz; $$;
 set local role authenticated;
-update public.participaciones set codigo = codigo where usuario_id = '<tu-uuid>' returning 'ERROR: cerrado y aun así editó' as resultado;
+update public.participaciones set codigo = codigo where usuario_id = '543eea60-7d41-4495-9008-f445911ad233' returning 'ERROR: cerrado y aun así editó' as resultado;
 
 rollback;
 
 -- 3) Fila ajena (aparte, porque el error aborta la transacción): tiene que fallar.
 begin;
-select set_config('request.jwt.claims', '{"sub":"<tu-uuid>","role":"authenticated"}', true);
+select set_config('request.jwt.claims', '{"sub":"543eea60-7d41-4495-9008-f445911ad233","role":"authenticated"}', true);
 set local role authenticated;
 insert into public.perfiles (id, alias) values ('00000000-0000-0000-0000-000000000000', 'impostor');
 rollback;

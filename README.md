@@ -268,11 +268,20 @@ ganadores, y la que se comparte la noche de la gala.
 
 ## Agregar portadas
 
-Por ahora cada nominado se muestra con un monograma de oro (sus iniciales) sobre terciopelo. Para poner portadas reales:
+Las carátulas de los juegos salen de [IGDB](https://www.igdb.com) (la base de datos de juegos de Twitch, gratis para
+uso no comercial) y se guardan en `public/portadas/<slug>.webp`. La app las sirve ella misma: mismo dominio, CDN de
+Vercel y caché de un día (`next.config.ts`). Nunca habla con IGDB, así que no depende de nadie la noche de la gala.
 
-1. Guarda la imagen en `public/portadas/` (por ejemplo `public/portadas/gta6.jpg`, vertical 3:4 de preferencia).
-2. En `src/data/juegos.ts` agrega la ruta al juego: `gta6: { titulo: "Grand Theft Auto VI", portada: "/portadas/gta6.jpg" }`.
-   Va una sola vez: sale en todas las categorías donde está nominado.
+1. Crea una app en https://dev.twitch.tv/console (OAuth Redirect `http://localhost`, tipo *Confidential*) y pon
+   `TWITCH_CLIENT_ID` y `TWITCH_CLIENT_SECRET` en `.env.local`. Solo los usa el script, nunca la app ni Vercel.
+2. `node scripts/portadas.mjs` baja las que falten (480×640, WebP, ~40 KB) e imprime un reporte. Revisa las que
+   digan `REVISAR` y, a ojo, que no haya traído un juego viejo con el mismo nombre (pasó con Marathon, Screamer y
+   Mixtape). Para corregir una: `node scripts/portadas.mjs marathon=250630` (el id de IGDB correcto).
+3. En `src/data/juegos.ts`, la ruta va una sola vez por juego: `portada: "/portadas/<slug>.webp"`.
+
+Los nominados que no son juegos (personas, equipos, series) se quedan con el monograma de oro, que además va
+siempre debajo de la carátula: si una imagen tarda, se ve el monograma y nunca un cuadro vacío. Mientras ves una
+categoría, el navegador precarga las portadas de la anterior y de las dos siguientes.
 
 ## Por qué los datos están en TypeScript (y no en JSON, CSV o YAML)
 
@@ -364,6 +373,7 @@ Cada versión tiene su etiqueta en git (`git show v1.3.0`).
 - Fuentes: Instrument Serif, Silkscreen e Inter (SIL Open Font License), incluidas en `src/assets/fonts`
   para la imagen; la app las carga con `next/font`.
 - Iconos de píxel: dibujados para este proyecto (`src/lib/pixel.ts`).
+- Carátulas: [IGDB](https://www.igdb.com). Son de sus editoras; se usan solo para identificar a cada nominado.
 - Sonidos: sintetizados nota por nota con Web Audio (`src/lib/sonido.ts`), sin archivos de audio.
 - La página 404 esconde algo. Si llegas a verla, no te vayas tan rápido.
 
