@@ -127,6 +127,17 @@ export function ArmarBoleta({
   /** Las que salen en la boleta: con algún pick y sin "Me da igual". */
   const listas = indices.filter((i) => !igual.has(i) && tieneAlguno(i));
 
+  // Precarga de portadas: mientras ves una categoría, el navegador ya baja las de la anterior y las dos
+  // siguientes, así al avanzar ya están. Antes de empezar, las de la primera categoría.
+  useEffect(() => {
+    const vecinas = estado.paso === "elegir" ? [pos] : [pos - 1, pos + 1, pos + 2];
+    for (const p of vecinas) {
+      for (const nominado of CATEGORIAS[indices[p]]?.nominados ?? []) {
+        if (nominado.portada) new Image().src = nominado.portada;
+      }
+    }
+  }, [estado.paso, pos, indices]);
+
   const actualizar = (cambio: Partial<Estado>) => setEstado((e) => ({ ...e, ...cambio }));
 
   function cancelarAvance() {
