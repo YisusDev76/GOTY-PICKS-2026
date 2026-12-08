@@ -27,14 +27,15 @@ const buscarBoleta = cache(async (id: string) => {
 });
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const boleta = await buscarBoleta((await params).id);
+  const { id } = await params;
+  const boleta = await buscarBoleta(id);
   // Boleta personal: que los buscadores no la indexen (la página pública es /the-game-awards-2026).
   if (!boleta) return { robots: { index: false } };
   const titulo = boleta.nombre ? `Los picks de ${boleta.nombre} · GOTY 2026` : "Picks · GOTY 2026";
   return {
     title: titulo,
     robots: { index: false },
-    openGraph: { ...vistaPrevia(titulo, boleta.picks), images: [urlImagen(boleta.codigo, boleta.nombre, "post")] },
+    openGraph: { ...vistaPrevia(titulo, boleta.picks), images: [urlImagen(boleta.codigo, boleta.nombre, "post", id)] },
     twitter: { card: "summary_large_image" },
   };
 }
@@ -49,7 +50,14 @@ export default async function BoletaCompartida({ params }: Props) {
 
   return (
     <main className="mx-auto w-full max-w-xl px-4 pt-10">
-      <VistaBoleta picks={boleta.picks} nombre={boleta.nombre} folio={id} ganadores={ganadores} tardia={tardia} />
+      <VistaBoleta
+        picks={boleta.picks}
+        nombre={boleta.nombre}
+        folio={id}
+        sellada={boleta.creadaEn}
+        ganadores={ganadores}
+        tardia={tardia}
+      />
       <Link href="/" className="boton-oro chaflan mt-6 block px-6 py-4 text-center [--corte:10px]">
         Arma tu propia boleta
       </Link>

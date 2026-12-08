@@ -114,13 +114,41 @@ export const FORMATOS: Record<Formato, { ancho: number; alto: number; nombre: st
   historia: { ancho: 1080, alto: 1920, nombre: "Historia", proporcion: "9:16" },
 };
 
-export function urlImagen(codigo: string, nombre: string, formato: Formato): string {
+/**
+ * `folio`: el id de la boleta guardada (/b/<id>) de la que sale la imagen. La API lo imprime con su fecha solo
+ * si la boleta existe y contiene estos picks, así la historia de "Las 5" apunta a la boleta completa sellada.
+ */
+export function urlImagen(codigo: string, nombre: string, formato: Formato, folio?: string | null): string {
   const params = new URLSearchParams({ p: codigo, f: formato });
   if (nombre) params.set("n", nombre);
+  if (folio) params.set("b", folio);
   // La imagen se guarda en la CDN como inmutable: subir `v` cuando cambie su diseño, para que los links ya
-  // compartidos no se queden con la vieja. v=2: los temas por Juego del Año (src/lib/temas.ts).
-  params.set("v", "2");
+  // compartidos no se queden con la vieja. v=2: los temas por Juego del Año (src/lib/temas.ts). v=3: el folio.
+  params.set("v", "3");
   return `/api/imagen?${params.toString()}`;
+}
+
+/** ¿Están todos los `picks` en `boleta`, con el mismo ❤️ y la misma 💰? (un recorte de ella o ella misma) */
+export function contenidaEn(picks: Pick[], boleta: Pick[]): boolean {
+  return picks.every((p) => boleta.some((b) => b.cat === p.cat && b.fav === p.fav && b.bet === p.bet));
+}
+
+/** Fecha del sello de una boleta guardada, en hora de CDMX: "08 dic" o, con hora, "08 dic · 14:32". */
+export function fechaSello(fecha: Date, conHora = false): string {
+  const partes = Object.fromEntries(
+    new Intl.DateTimeFormat("es-MX", {
+      day: "2-digit",
+      month: "short",
+      hour: "2-digit",
+      minute: "2-digit",
+      hourCycle: "h23",
+      timeZone: "America/Mexico_City",
+    })
+      .formatToParts(fecha)
+      .map((p) => [p.type, p.value]),
+  );
+  const dia = `${partes.day} ${partes.month.replace(".", "")}`;
+  return conHora ? `${dia} · ${partes.hour}:${partes.minute}` : dia;
 }
 
 /** Iniciales para la portada de respaldo: "Grand Theft Auto VI" -> "GTA". */

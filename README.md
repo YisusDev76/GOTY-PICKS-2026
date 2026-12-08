@@ -357,6 +357,10 @@ la vista previa del sitio y el favicon.
 
 Cada versión tiene su etiqueta en git (`git show v1.3.0`).
 
+- **v1.7.1** (8 dic 2026): boleta sellada. `/b/<id>` muestra cuándo se guardó ("Sellada 07 dic · 22:51", hora
+  de CDMX) y avisa que ya no se puede editar: la base no deja cambiarla y un cambio sale con otro folio. La
+  imagen hecha desde un link corto lleva en el pie el link de la boleta completa y la fecha del sello, aunque sea
+  el recorte de Las 5. La API solo los imprime si el folio existe y contiene esos picks.
 - **v1.7.0** (8 dic 2026): la boleta toma los colores del Juego del Año que marcaste (6 temas con su trama
   de píxel, "Edición Bosque", etc.) y da un veredicto según cuánto coinciden tu ❤️ y tu 💰, en la app, la
   imagen y la vista previa del link. El Juego del Año va primero y en cartel con sus carátulas: las de los 81

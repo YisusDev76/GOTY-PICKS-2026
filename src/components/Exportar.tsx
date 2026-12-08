@@ -56,7 +56,8 @@ export function Exportar({
   const elegido = opciones.find((o) => o.id === alcance);
   const recorte = elegido && elegido.id !== "todas" ? elegido.picks : null;
 
-  const src = urlImagen(recorte ? codificar(recorte) : codigo, nombre, formato);
+  // Con link corto, la imagen lleva su folio: la historia de "Las 5" apunta a la boleta completa sellada.
+  const src = urlImagen(recorte ? codificar(recorte) : codigo, nombre, formato, idCorto);
   const archivo = `goty-picks-2026-${formato}${recorte ? `-${alcance}` : ""}.png`;
 
   async function obtenerArchivo(): Promise<File> {
@@ -195,7 +196,9 @@ export function Exportar({
       </div>
       {recorte && (
         <p className="mt-2 text-center text-sm text-tenue">
-          Tu boleta completa ({picks.length}) sigue en el link y aquí arriba.
+          {idCorto
+            ? `Tu boleta completa (${picks.length}) queda sellada, con fecha y hora, en /b/${idCorto}.`
+            : `Tu boleta completa (${picks.length}) sigue en el link y aquí arriba.`}
         </p>
       )}
 
