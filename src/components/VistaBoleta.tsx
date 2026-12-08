@@ -44,7 +44,8 @@ function variablesTema(tema: Tema): CSSProperties | undefined {
     "--color-acento-claro": tema.acentoClaro,
     "--color-acento-oscuro": tema.acentoOscuro,
     "--fondo-tema": trama ? `${trama.url}, ${tema.luces}` : tema.luces,
-    // Un tamaño por capa: la trama a su medida y los degradados a todo el panel.
+    // Un tamaño por capa: la trama a su medida y los degradados a todo el panel. Las capas de luz se cuentan por
+    // "radial-gradient(": un tema con otro tipo de degradado en `luces` necesita contarlas de otra forma.
     "--tamano-tema": [
       ...(trama ? [`${trama.ancho}px ${trama.alto}px`] : []),
       ...tema.luces.split("radial-gradient(").slice(1).map(() => "auto"),
@@ -236,7 +237,9 @@ function CartelGoty({ pick, ganador }: { pick: Pick; ganador: number | undefined
 
   return (
     <section aria-labelledby="titulo-goty" className="marco chaflan mt-6 [--corte:12px]">
-      <div className="marco-dentro chaflan bg-[radial-gradient(ellipse_80%_55%_at_50%_0%,color-mix(in_srgb,var(--color-acento-claro)_12%,transparent),transparent_70%)] px-4 pb-4 pt-4 [--corte:11.6px]">
+      {/* [--tamano-tema:auto]: el cartel tiene su propia luz; sin esto hereda el tamaño de la trama de la boleta y
+          su degradado se repite en mosaico. */}
+      <div className="marco-dentro chaflan [--tamano-tema:auto] bg-[radial-gradient(ellipse_80%_55%_at_50%_0%,color-mix(in_srgb,var(--color-acento-claro)_12%,transparent),transparent_70%)] px-4 pb-4 pt-4 [--corte:11.6px]">
         <h2 id="titulo-goty" className="flex items-center gap-3 font-display text-3xl leading-tight">
           <IconoPixel nombre="estatuilla" className="text-[30px]" />
           <span className="texto-oro pb-0.5">{categoria.nombre}</span>

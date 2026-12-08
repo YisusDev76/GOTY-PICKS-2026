@@ -30,7 +30,10 @@ export type Tema = {
   acento: string;
   acentoClaro: string;
   acentoOscuro: string;
-  /** Reflector y piso: degradados `radial-gradient(ellipse at X Y, …)` (la forma que entiende Satori). */
+  /**
+   * Reflector y piso: degradados `radial-gradient(ellipse at X Y, …)` (la forma que entiende Satori). Solo
+   * radiales: VistaBoleta cuenta las capas buscando "radial-gradient(" para darle a cada una su tamaño.
+   */
   luces: string;
   trama: Trama | null;
 };

@@ -15,7 +15,8 @@ de cine ni de los Óscar, y tampoco algo rígido o formal. Evitar el look "dark 
   aplica con variables CSS en `VistaBoleta` (`--color-acento*`, `--fondo-tema`); la imagen lo lee directo. Si
   cambia el diseño de la imagen, subir `v` en `urlImagen` (la CDN la guarda como inmutable).
 - **Tipografía**: `font-display` (Instrument Serif) para títulos, Inter para leer, `font-pixel`
-  (Silkscreen) solo para la "voz de videojuego" (cursor, P1, el HUD, contadores), en múltiplos de 8 px.
+  (Silkscreen) solo para la "voz de videojuego" (cursor, P1, el HUD, contadores, y el folio y el sello «Edición …»
+  de la boleta, que son de colección), en múltiplos de 8 px.
   Sin mayúsculas con letter-spacing en etiquetas.
 - **Lo memorable son los píxeles** (`src/lib/pixel.ts` + `IconoPixel`/`AnioPixel`): corazón, moneda, cursor,
   la estatuilla del logo, los dígitos del año y el sombreado a tramas. Gastar la audacia ahí y mantener el
