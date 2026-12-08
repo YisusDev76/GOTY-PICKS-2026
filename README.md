@@ -357,6 +357,10 @@ la vista previa del sitio y el favicon.
 
 Cada versión tiene su etiqueta en git (`git show v1.3.0`).
 
+- **v1.7.0** (8 dic 2026): la boleta toma los colores del Juego del Año que marcaste (6 temas con su trama
+  de píxel, "Edición Bosque", etc.) y da un veredicto según cuánto coinciden tu ❤️ y tu 💰, en la app, la
+  imagen y la vista previa del link. El Juego del Año va primero y en cartel con sus carátulas: las de los 81
+  juegos son reales (IGDB). Íconos de píxel en el armado, y en el ranking se cambia de liga al instante.
 - **v1.6.0** (7 dic 2026): login con Google y "Entrar al ranking": desde la boleta, Google → alias → una
   participación por cuenta, que se puede cambiar hasta el inicio del pre-show. La base rechaza escrituras
   ajenas o después del cierre.
