@@ -117,6 +117,9 @@ export const FORMATOS: Record<Formato, { ancho: number; alto: number; nombre: st
 export function urlImagen(codigo: string, nombre: string, formato: Formato): string {
   const params = new URLSearchParams({ p: codigo, f: formato });
   if (nombre) params.set("n", nombre);
+  // La imagen se guarda en la CDN como inmutable: subir `v` cuando cambie su diseño, para que los links ya
+  // compartidos no se queden con la vieja. v=2: los temas por Juego del Año (src/lib/temas.ts).
+  params.set("v", "2");
   return `/api/imagen?${params.toString()}`;
 }
 
