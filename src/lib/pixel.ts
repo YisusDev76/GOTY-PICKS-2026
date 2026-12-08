@@ -169,20 +169,26 @@ export type DibujoPixel = {
   tramos: { x: number; y: number; largo: number; color: string }[];
 };
 
-export function dibujoPixel(nombre: NombrePixel): DibujoPixel {
-  const { colores, filas } = ICONOS[nombre];
-  const paleta: Record<string, string> = colores;
-  const tramos: DibujoPixel["tramos"] = [];
+/** Tramos horizontales de la misma letra en una rejilla de `filas` ("." = vacío). */
+function tramosDe(filas: string[]) {
+  const tramos: { x: number; y: number; largo: number; letra: string }[] = [];
   filas.forEach((fila, y) => {
     let x = 0;
     while (x < fila.length) {
       const letra = fila[x];
       let fin = x + 1;
       while (fin < fila.length && fila[fin] === letra) fin++;
-      if (letra !== ".") tramos.push({ x, y, largo: fin - x, color: paleta[letra] });
+      if (letra !== ".") tramos.push({ x, y, largo: fin - x, letra });
       x = fin;
     }
   });
+  return tramos;
+}
+
+export function dibujoPixel(nombre: NombrePixel): DibujoPixel {
+  const { colores, filas } = ICONOS[nombre];
+  const paleta: Record<string, string> = colores;
+  const tramos = tramosDe(filas).map(({ letra, ...t }) => ({ ...t, color: paleta[letra] }));
   return { ancho: filas[0].length, alto: filas.length, tramos };
 }
 
@@ -192,6 +198,22 @@ export function svgPixel(nombre: NombrePixel): string {
     .map((t) => `<rect x="${t.x}" y="${t.y}" width="${t.largo}" height="1" fill="${t.color}"/>`)
     .join("");
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${ancho} ${alto}" shape-rendering="crispEdges">${rects}</svg>`;
+}
+
+/**
+ * Baldosa de una trama de fondo (los temas de la boleta, src/lib/temas.ts): "#" = píxel del color, "+" = el mismo
+ * a media opacidad. Se repite como fondo; mide un píxel del dibujo por unidad, así que se escala a múltiplos exactos.
+ */
+export function svgTrama(filas: string[], color: string, opacidad: number): string {
+  const rects = tramosDe(filas)
+    .map(
+      (t) =>
+        `<rect x="${t.x}" y="${t.y}" width="${t.largo}" height="1"${t.letra === "+" ? ' fill-opacity="0.5"' : ""}/>`,
+    )
+    .join("");
+  const ancho = filas[0].length;
+  const alto = filas.length;
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${ancho}" height="${alto}" viewBox="0 0 ${ancho} ${alto}" shape-rendering="crispEdges"><g fill="${color}" opacity="${opacidad}">${rects}</g></svg>`;
 }
 
 /*

@@ -1,6 +1,8 @@
 import type { Nominado } from "@/data/nominados";
 import { legible, type Pick } from "@/lib/picks";
 import { puntuar, type Ganadores } from "@/lib/puntaje";
+import { imagenTrama, temaDe, type Tema } from "@/lib/temas";
+import type { CSSProperties } from "react";
 import { IconoPixel } from "./IconoPixel";
 import { Portada } from "./Portada";
 
@@ -24,6 +26,31 @@ function resumenPuntaje(bet: number, anunciadas: number, total: number): string 
 }
 
 const dosCifras = (n: number) => String(n).padStart(2, "0");
+
+/**
+ * El tema como variables CSS: las utilidades de Tailwind (bg-panel, text-tenue, text-acento…) y `marco`,
+ * `marco-dentro` y `perforado` leen estas variables, así que todo lo de adentro de la boleta se tiñe solo.
+ * La gala no pone nada: se queda con los valores de globals.css.
+ */
+function variablesTema(tema: Tema): CSSProperties | undefined {
+  if (tema.id === "gala") return undefined;
+  // La trama a 3 px por píxel (múltiplo exacto, para que se vea nítida), encima de la luz.
+  const trama = tema.trama && imagenTrama(tema.trama, 3);
+  return {
+    "--color-panel": tema.panel,
+    "--color-borde": tema.borde,
+    "--color-tenue": tema.tenue,
+    "--color-acento": tema.acento,
+    "--color-acento-claro": tema.acentoClaro,
+    "--color-acento-oscuro": tema.acentoOscuro,
+    "--fondo-tema": trama ? `${trama.url}, ${tema.luces}` : tema.luces,
+    // Un tamaño por capa: la trama a su medida y los degradados a todo el panel.
+    "--tamano-tema": [
+      ...(trama ? [`${trama.ancho}px ${trama.alto}px`] : []),
+      ...tema.luces.split("radial-gradient(").slice(1).map(() => "auto"),
+    ].join(", "),
+  } as CSSProperties;
+}
 
 /**
  * La boleta "en la app": un boleto con marco de oro. Arriba quién la armó,
@@ -54,9 +81,10 @@ export function VistaBoleta({
   const iGoty = filas.findIndex((f) => f.categoria.principal === 1);
   const orden = filas.map((_, i) => i).filter((i) => i !== iGoty);
   const hayPuntaje = puntaje != null && puntaje.anunciadas > 0;
+  const tema = temaDe(filas);
 
   return (
-    <section className="marco chaflan [--corte:16px]">
+    <section className="marco chaflan [--corte:16px]" style={variablesTema(tema)}>
       <div className="marco-dentro chaflan px-5 pb-5 pt-6 [--corte:15.6px] sm:px-8">
         {/* Membrete: el logo (el mismo del favicon) a 2 px por píxel. */}
         <p className="flex items-center gap-3 font-pixel text-base text-oro">
@@ -68,18 +96,22 @@ export function VistaBoleta({
           {nombre && <span className="block text-xl italic text-tenue sm:text-2xl">Los picks de</span>}
           <span className="texto-oro block pb-1">{nombre || "Mis picks"}</span>
         </h1>
-        <p className="mt-4 flex flex-wrap gap-x-5 gap-y-1 text-sm text-tenue">
+        <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-1 text-sm text-tenue">
           <span className="flex items-center gap-2">
             <IconoPixel nombre="corazon" /> quiero que gane
           </span>
           <span className="flex items-center gap-2">
             <IconoPixel nombre="moneda" /> apostaría
           </span>
-        </p>
+          {/* La edición dice de dónde salen los colores: los de tu Juego del Año. */}
+          {tema.nombre && (
+            <span className="ml-auto font-pixel text-base leading-none text-acento">Edición {tema.nombre}</span>
+          )}
+        </div>
 
         {iGoty >= 0 && <CartelGoty pick={picks[iGoty]} ganador={ganadores?.get(picks[iGoty].cat)} />}
 
-        <ul className={`mt-6 ${iGoty >= 0 ? "" : "border-t border-oro/25"}`}>
+        <ul className={`mt-6 ${iGoty >= 0 ? "" : "border-t border-acento/25"}`}>
           {orden.map((i) => {
             const { categoria, fav, bet } = filas[i];
             const pick = picks[i];
@@ -89,7 +121,7 @@ export function VistaBoleta({
             const nadie = anunciada && pick.fav !== ganador && pick.bet !== ganador;
             return (
               <li key={categoria.id} className="border-b border-borde py-4 last:border-b-0">
-                <h2 className="font-display text-xl italic leading-tight text-oro">{categoria.nombre}</h2>
+                <h2 className="font-display text-xl italic leading-tight text-acento">{categoria.nombre}</h2>
                 {mismoJuego(fav, bet) ? (
                   <p className="mt-1.5 flex items-center gap-2 text-lg font-semibold leading-snug">
                     <span className="flex gap-1">
@@ -128,7 +160,7 @@ export function VistaBoleta({
                   <span className="text-tenue">/{dosCifras(puntaje.anunciadas)}</span>
                 </span>
               </p>
-              {folio && <p className="shrink-0 font-pixel text-base text-oro/80">#{folio}</p>}
+              {folio && <p className="shrink-0 font-pixel text-base text-acento/80">#{folio}</p>}
             </div>
             <p className="mt-3 text-sm leading-snug text-tenue">
               {resumenPuntaje(puntaje.bet, puntaje.anunciadas, puntaje.total)}
@@ -139,7 +171,7 @@ export function VistaBoleta({
             <p className="max-w-[30ch] text-sm leading-snug text-tenue">
               {conAmbos > 0 && resumen(coinciden, conAmbos)}
             </p>
-            {folio && <p className="shrink-0 font-pixel text-base text-oro/80">#{folio}</p>}
+            {folio && <p className="shrink-0 font-pixel text-base text-acento/80">#{folio}</p>}
           </div>
         )}
         {tardia && (
@@ -204,7 +236,7 @@ function CartelGoty({ pick, ganador }: { pick: Pick; ganador: number | undefined
 
   return (
     <section aria-labelledby="titulo-goty" className="marco chaflan mt-6 [--corte:12px]">
-      <div className="marco-dentro chaflan bg-[radial-gradient(ellipse_80%_55%_at_50%_0%,rgb(251_227_161/0.12),transparent_70%)] px-4 pb-4 pt-4 [--corte:11.6px]">
+      <div className="marco-dentro chaflan bg-[radial-gradient(ellipse_80%_55%_at_50%_0%,color-mix(in_srgb,var(--color-acento-claro)_12%,transparent),transparent_70%)] px-4 pb-4 pt-4 [--corte:11.6px]">
         <h2 id="titulo-goty" className="flex items-center gap-3 font-display text-3xl leading-tight">
           <IconoPixel nombre="estatuilla" className="text-[30px]" />
           <span className="texto-oro pb-0.5">{categoria.nombre}</span>

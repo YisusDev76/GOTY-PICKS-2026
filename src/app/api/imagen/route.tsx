@@ -1,6 +1,7 @@
 import { ImageResponse } from "next/og";
-import { C, caratula, dominio, fondoTerciopelo, fuentes, Icono, Marco, oroFoil } from "@/lib/imagen";
+import { C, caratula, dominio, fondoDe, fuentes, Icono, Marco, oroFoil } from "@/lib/imagen";
 import { decodificar, FORMATOS, iniciales, legible, limpiarNombre, type Formato, type PickLegible } from "@/lib/picks";
+import { imagenTrama, rgba, temaDe, type Tema } from "@/lib/temas";
 
 /**
  * GET /api/imagen?p=<codigo>&n=<nombre>&f=post|historia
@@ -8,7 +9,8 @@ import { decodificar, FORMATOS, iniciales, legible, limpiarNombre, type Formato,
  * Genera la imagen "instagrameable" en el servidor con next/og (Satori):
  * escribes JSX con estilos inline y sale un PNG. Ojo: Satori solo entiende
  * flexbox (nada de grid) y cada <div> con varios hijos necesita display:flex.
- * Colores, fuentes, iconos y marco: src/lib/imagen.tsx (compartidos con opengraph-image).
+ * Colores, fuentes, iconos y marco: src/lib/imagen.tsx (compartidos con opengraph-image). El terciopelo, los
+ * filetes y la trama salen del tema de la boleta (src/lib/temas.ts): los del Juego del Año que marcaste.
  */
 
 export async function GET(request: Request) {
@@ -26,9 +28,19 @@ export async function GET(request: Request) {
   const goty = todos.find((p) => p.categoria.principal === 1) ?? null;
   const resto = todos.filter((p) => p !== goty);
   const portadas = goty ? await caratulasDe(goty) : { fav: null, bet: null };
+  const tema = temaDe(todos);
 
   return new ImageResponse(
-    <Boleta goty={goty} portadas={portadas} picks={resto} nombre={nombre} ancho={ancho} alto={alto} sitio={dominio(request)} />,
+    <Boleta
+      goty={goty}
+      portadas={portadas}
+      picks={resto}
+      nombre={nombre}
+      ancho={ancho}
+      alto={alto}
+      sitio={dominio(request)}
+      tema={tema}
+    />,
     {
       width: ancho,
       height: alto,
@@ -74,6 +86,7 @@ function Boleta({
   ancho,
   alto,
   sitio,
+  tema,
 }: {
   goty: PickLegible | null;
   portadas: Portadas;
@@ -82,6 +95,7 @@ function Boleta({
   ancho: number;
   alto: number;
   sitio: string;
+  tema: Tema;
 }) {
   const historia = alto > 1500;
   const margenMarco = 30;
@@ -111,6 +125,8 @@ function Boleta({
 
   // El nombre va en una sola línea: se achica si es largo (la serif mide ~0,45 em por letra).
   const tamNombre = Math.min(historia ? 112 : 96, Math.floor(anchoUtil / (Math.max(nombre.length, 6) * 0.45)));
+  // La trama a 6 px por píxel: en el teléfono la imagen se ve a un tercio, y aun así se distingue el dibujo.
+  const trama = tema.trama && imagenTrama(tema.trama, 6);
 
   return (
     <div
@@ -118,12 +134,27 @@ function Boleta({
         width: "100%",
         height: "100%",
         display: "flex",
-        ...fondoTerciopelo,
+        ...fondoDe(tema),
         color: C.marfil,
         fontFamily: "Inter",
       }}
     >
-      <Marco margen={margenMarco} ancho={ancho} alto={alto} />
+      {trama && (
+        <div
+          style={{
+            position: "absolute",
+            top: 0,
+            left: 0,
+            width: ancho,
+            height: alto,
+            display: "flex",
+            backgroundImage: trama.url,
+            backgroundSize: `${trama.ancho}px ${trama.alto}px`,
+            backgroundRepeat: "repeat",
+          }}
+        />
+      )}
+      <Marco margen={margenMarco} ancho={ancho} alto={alto} color={tema.acento} />
 
       <div
         style={{
@@ -144,11 +175,11 @@ function Boleta({
               <Icono nombre="estatuilla" tam={45} />
               <span style={{ fontFamily: "Silkscreen", fontSize: 32, color: C.oro }}>GOTY Picks 2026</span>
             </div>
-            <span style={{ fontSize: 24, color: C.tenue }}>{sitio}</span>
+            <span style={{ fontSize: 24, color: tema.tenue }}>{sitio}</span>
           </div>
           {nombre ? (
             <div style={{ display: "flex", flexDirection: "column", marginTop: 18 }}>
-              <div style={{ display: "flex", fontFamily: "Instrument Serif", fontStyle: "italic", fontSize: 50, color: C.tenue, lineHeight: 1 }}>
+              <div style={{ display: "flex", fontFamily: "Instrument Serif", fontStyle: "italic", fontSize: 50, color: tema.tenue, lineHeight: 1 }}>
                 Los picks de
               </div>
               <div style={{ display: "flex", fontFamily: "Instrument Serif", fontSize: tamNombre, lineHeight: 1.1, letterSpacing: -2, ...oroFoil }}>
@@ -160,16 +191,30 @@ function Boleta({
               Mis picks
             </div>
           )}
-          <div style={{ display: "flex", alignItems: "center", gap: 12, marginTop: "auto", fontSize: 26, color: C.tenue }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 12, marginTop: "auto", fontSize: 26, color: tema.tenue }}>
             <Icono nombre="corazon" tam={24} />
             <span style={{ marginRight: 28 }}>quiero que gane</span>
             <Icono nombre="moneda" tam={30} />
             <span>apostaría</span>
+            {/* La edición dice de dónde salen los colores: los de tu Juego del Año. */}
+            {tema.nombre && (
+              <span style={{ marginLeft: "auto", fontFamily: "Silkscreen", fontSize: 24, color: tema.acento }}>
+                Edición {tema.nombre}
+              </span>
+            )}
           </div>
         </div>
 
         {goty && cartel && (
-          <Cartel pick={goty} portadas={portadas} ancho={anchoUtil} alto={cartel.alto} conCaratulas={cartel.caratulas} historia={historia} />
+          <Cartel
+            pick={goty}
+            portadas={portadas}
+            ancho={anchoUtil}
+            alto={cartel.alto}
+            conCaratulas={cartel.caratulas}
+            historia={historia}
+            tema={tema}
+          />
         )}
 
         {/* Las demás categorías: repartidas en 1 o 2 columnas */}
@@ -182,11 +227,19 @@ function Boleta({
                   display: "flex",
                   flexDirection: "column",
                   width: anchoColumna,
-                  borderTop: goty ? "none" : `2px solid rgba(234,184,74,0.45)`,
+                  borderTop: goty ? "none" : `2px solid ${rgba(tema.acento, 0.45)}`,
                 }}
               >
                 {picks.slice(c * filas, (c + 1) * filas).map((p, i) => (
-                  <Fila key={p.categoria.id} pick={p} alto={alturaFila} primera={i === 0} letraPick={letraPick} letraCategoria={letraCategoria} />
+                  <Fila
+                    key={p.categoria.id}
+                    pick={p}
+                    alto={alturaFila}
+                    primera={i === 0}
+                    letraPick={letraPick}
+                    letraCategoria={letraCategoria}
+                    tema={tema}
+                  />
                 ))}
               </div>
             ))}
@@ -195,7 +248,7 @@ function Boleta({
 
         {/* Línea de corte y pie */}
         <div style={{ display: "flex", flexDirection: "column", height: alturaPie - 24, marginTop: "auto" }}>
-          <Perforado ancho={anchoUtil} />
+          <Perforado ancho={anchoUtil} color={tema.acentoOscuro} />
           <div
             style={{
               display: "flex",
@@ -203,11 +256,11 @@ function Boleta({
               alignItems: "center",
               marginTop: "auto",
               fontSize: 26,
-              color: C.tenue,
+              color: tema.tenue,
             }}
           >
             <span>¿Y los tuyos? Arma tu boleta</span>
-            <span style={{ fontFamily: "Silkscreen", fontSize: 24, color: C.oro }}>10 dic 2026</span>
+            <span style={{ fontFamily: "Silkscreen", fontSize: 24, color: tema.acento }}>10 dic 2026</span>
           </div>
         </div>
       </div>
@@ -226,6 +279,7 @@ function Cartel({
   alto,
   conCaratulas,
   historia,
+  tema,
 }: {
   pick: PickLegible;
   portadas: Portadas;
@@ -233,6 +287,7 @@ function Cartel({
   alto: number;
   conCaratulas: boolean;
   historia: boolean;
+  tema: Tema;
 }) {
   const relleno = conCaratulas ? (historia ? 32 : 24) : historia ? 22 : 16;
   const dentro = { ancho: ancho - relleno * 2, alto: alto - relleno * 2 };
@@ -266,9 +321,8 @@ function Cartel({
         height: alto,
         padding: relleno,
         marginTop: 24,
-        border: "2px solid rgba(234,184,74,0.75)",
-        backgroundImage:
-          "radial-gradient(ellipse at 50% 0%, rgba(251,227,161,0.16) 0%, rgba(251,227,161,0) 65%), linear-gradient(180deg, rgba(28,23,64,0.9), rgba(18,14,42,0.6))",
+        border: `2px solid ${rgba(tema.acento, 0.75)}`,
+        backgroundImage: `radial-gradient(ellipse at 50% 0%, ${rgba(tema.acentoClaro, 0.16)} 0%, ${rgba(tema.acentoClaro, 0)} 65%), linear-gradient(180deg, ${rgba(tema.panel, 0.9)}, ${rgba(tema.fondo, 0.6)})`,
       }}
     >
       {/* Esquinas de píxel, como el marco de la boleta. */}
@@ -278,7 +332,7 @@ function Cartel({
         { top: alto - 7, left: -7 },
         { top: alto - 7, left: ancho - 7 },
       ].map((pos, i) => (
-        <div key={i} style={{ position: "absolute", width: 12, height: 12, backgroundColor: C.oro, display: "flex", ...pos }} />
+        <div key={i} style={{ position: "absolute", width: 12, height: 12, backgroundColor: tema.acento, display: "flex", ...pos }} />
       ))}
 
       {!conCaratulas ? (
@@ -294,7 +348,14 @@ function Cartel({
       ) : (
         <div style={{ display: "flex", flexDirection: "column", width: dentro.ancho, height: dentro.alto }}>
           {encabezado}
-          <Caratulas votos={votos} unoSolo={unoSolo} ancho={dentro.ancho} alto={dentro.alto - alturaTitulo - (historia ? 24 : 16)} historia={historia} />
+          <Caratulas
+            votos={votos}
+            unoSolo={unoSolo}
+            ancho={dentro.ancho}
+            alto={dentro.alto - alturaTitulo - (historia ? 24 : 16)}
+            historia={historia}
+            tenue={tema.tenue}
+          />
         </div>
       )}
     </div>
@@ -307,12 +368,14 @@ function Caratulas({
   ancho,
   alto,
   historia,
+  tenue,
 }: {
   votos: { iconos: Voto[]; nominado: NonNullable<PickLegible["fav"]>; src: string | null; color: string }[];
   unoSolo: boolean;
   ancho: number;
   alto: number;
   historia: boolean;
+  tenue: string;
 }) {
   const letra = historia ? 32 : 26;
   if (unoSolo) {
@@ -329,7 +392,7 @@ function Caratulas({
             ))}
           </div>
           <div style={{ display: "flex", fontSize: historia ? 52 : 40, fontWeight: 800, lineHeight: 1.1 }}>{v.nominado.titulo}</div>
-          <div style={{ display: "flex", fontSize: historia ? 26 : 22, color: C.tenue }}>
+          <div style={{ display: "flex", fontSize: historia ? 26 : 22, color: tenue }}>
             {v.iconos.length === 2 ? "Mi corazón y mi apuesta" : v.iconos[0] === "corazon" ? "Quiero que gane" : "Apostaría"}
           </div>
         </div>
@@ -422,12 +485,12 @@ function LineaVoto({ iconos, texto, letra }: { iconos: Voto[]; texto: string; le
 }
 
 /** Línea de corte hecha de píxeles. */
-function Perforado({ ancho }: { ancho: number }) {
+function Perforado({ ancho, color }: { ancho: number; color: string }) {
   const paso = 16;
   return (
     <div style={{ display: "flex", justifyContent: "space-between", width: ancho }}>
       {Array.from({ length: Math.floor(ancho / paso) }, (_, i) => (
-        <div key={i} style={{ width: paso / 2, height: 6, backgroundColor: C.oroOscuro, display: "flex" }} />
+        <div key={i} style={{ width: paso / 2, height: 6, backgroundColor: color, display: "flex" }} />
       ))}
     </div>
   );
@@ -439,12 +502,14 @@ function Fila({
   primera,
   letraPick,
   letraCategoria,
+  tema,
 }: {
   pick: PickLegible;
   alto: number;
   primera: boolean;
   letraPick: number;
   letraCategoria: number;
+  tema: Tema;
 }) {
   const lineas: { iconos: Voto[]; texto: string }[] = mismoJuego(pick)
     ? [{ iconos: ["corazon", "moneda"], texto: pick.fav!.titulo }]
@@ -463,7 +528,7 @@ function Fila({
         flexDirection: "column",
         justifyContent: "center",
         height: alto,
-        borderTop: primera ? "none" : "1px solid rgba(164,157,199,0.22)",
+        borderTop: primera ? "none" : `1px solid ${rgba(tema.tenue, 0.22)}`,
       }}
     >
       <div
@@ -472,7 +537,7 @@ function Fila({
           fontFamily: "Instrument Serif",
           fontStyle: "italic",
           fontSize: letraCategoria,
-          color: C.oro,
+          color: tema.acento,
           lineHeight: 1.1,
           marginBottom: 4,
         }}

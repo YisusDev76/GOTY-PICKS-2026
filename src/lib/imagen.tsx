@@ -1,6 +1,7 @@
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { dibujoPixel, svgPixel } from "@/lib/pixel";
+import { rgba, TEMA_GALA, type Tema } from "@/lib/temas";
 
 /*
  * Piezas compartidas por las imágenes que genera next/og (Satori): la boleta de
@@ -19,11 +20,13 @@ export const C = {
   tenue: "#a49dc7",
 };
 
-/** Terciopelo con reflector arriba y sombra al piso (el mismo fondo en todas las imágenes). */
-export const fondoTerciopelo = {
-  backgroundColor: C.fondo,
-  backgroundImage: `radial-gradient(ellipse at 50% 0%, rgba(206,196,255,0.20) 0%, rgba(206,196,255,0) 55%), radial-gradient(ellipse at 50% 100%, rgba(6,4,18,0.85) 0%, rgba(6,4,18,0) 60%)`,
-} as const;
+/** Terciopelo con su luz (reflector y piso) según el tema de la boleta (src/lib/temas.ts). */
+export function fondoDe(tema: Tema) {
+  return { backgroundColor: tema.fondo, backgroundImage: tema.luces } as const;
+}
+
+/** El de siempre: terciopelo índigo con reflector arriba y sombra al piso. */
+export const fondoTerciopelo = fondoDe(TEMA_GALA);
 
 /** Oro foil (mismo degradado que `texto-oro` en globals.css). */
 export const oroFoil = {
@@ -66,8 +69,11 @@ export function Icono({ nombre, tam }: { nombre: keyof typeof ICONO; tam: number
   return <img src={src} width={Math.round(tam * proporcion)} height={tam} />;
 }
 
-/** Doble filete de oro con un píxel en cada esquina. Satori no estira con right/bottom: medidas explícitas. */
-export function Marco({ margen, ancho, alto }: { margen: number; ancho: number; alto: number }) {
+/**
+ * Doble filete con un píxel en cada esquina, del acento del tema (oro en la gala).
+ * Satori no estira con right/bottom: medidas explícitas.
+ */
+export function Marco({ margen, ancho, alto, color = C.oro }: { margen: number; ancho: number; alto: number; color?: string }) {
   const px = 12;
   const a = margen - px / 2;
   const esquinas = [
@@ -83,10 +89,10 @@ export function Marco({ margen, ancho, alto }: { margen: number; ancho: number; 
   );
   return (
     <>
-      {filete(margen, "2px solid rgba(234,184,74,0.7)")}
-      {filete(margen + 10, "1px solid rgba(234,184,74,0.28)")}
+      {filete(margen, `2px solid ${rgba(color, 0.7)}`)}
+      {filete(margen + 10, `1px solid ${rgba(color, 0.28)}`)}
       {esquinas.map((pos, i) => (
-        <div key={i} style={{ position: "absolute", width: px, height: px, backgroundColor: C.oro, display: "flex", ...pos }} />
+        <div key={i} style={{ position: "absolute", width: px, height: px, backgroundColor: color, display: "flex", ...pos }} />
       ))}
     </>
   );

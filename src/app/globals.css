@@ -16,6 +16,13 @@
   /* Rojo pasión (antes #ff4d7d, se veía rosado/deslavado). */
   --color-amor: #e8173f;
   --color-tenue: #a49dc7;
+  /*
+   * Acento de la boleta: filetes, títulos de categoría y perforado. Es el oro, salvo dentro de una boleta con
+   * tema (src/lib/temas.ts), que lo cambia junto con panel, borde y tenue en el style de VistaBoleta.
+   */
+  --color-acento: #eab84a;
+  --color-acento-claro: #fbe3a1;
+  --color-acento-oscuro: #a8741f;
   /* "Me da igual": lavanda, se distingue del oro (completa) y del borde (pendiente). */
   --color-igual: #b4a9ff;
   --font-display: var(--font-instrument), Georgia, serif;
@@ -89,18 +96,26 @@ body {
  */
 @utility marco {
   padding: 1px;
-  background-image: linear-gradient(160deg, #fbe3a1, #a8741f 40%, #6e4c17 60%, #eab84a);
+  background-image: linear-gradient(
+    160deg,
+    var(--color-acento-claro),
+    var(--color-acento-oscuro) 40%,
+    color-mix(in srgb, var(--color-acento-oscuro) 65%, black) 60%,
+    var(--color-acento)
+  );
 }
 @utility marco-dentro {
   --corte: 11.6px;
   background-color: var(--color-panel);
-  background-image: radial-gradient(ellipse 90% 40% at 50% 0%, rgb(251 227 161 / 0.08), transparent 70%);
+  /* Una boleta con tema pone aquí su luz y su trama de píxel (--fondo-tema). */
+  background-image: var(--fondo-tema, radial-gradient(ellipse 90% 40% at 50% 0%, rgb(251 227 161 / 0.08), transparent 70%));
+  background-size: var(--tamano-tema, auto);
 }
 
 /* Línea "corta aquí" hecha de píxeles de oro. */
 @utility perforado {
   height: 4px;
-  background-image: linear-gradient(90deg, var(--color-oro-oscuro) 50%, transparent 50%);
+  background-image: linear-gradient(90deg, var(--color-acento-oscuro) 50%, transparent 50%);
   background-size: 8px 4px;
 }
 
