@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { CATEGORIAS, categoriasPrincipales, EDICION, type Nominado } from "@/data/nominados";
-import { limpiarNombre, urlResultado, type Pick } from "@/lib/picks";
+import { CLAVE_COLORES, esClasica, limpiarNombre, urlResultado, type Pick } from "@/lib/picks";
 import { AnioPixel } from "./AnioPixel";
 import { IconoPixel } from "./IconoPixel";
 import { HudBar } from "./HudBar";
@@ -205,7 +205,14 @@ export function ArmarBoleta({
       fav: estado.picks[cat]?.fav ?? null,
       bet: estado.picks[cat]?.bet ?? null,
     }));
-    router.push(urlResultado({ nombre: estado.nombre, picks }));
+    // Si la última vez eligió los colores «Clásica», la boleta vuelve con ellos.
+    let clasica = false;
+    try {
+      clasica = esClasica(localStorage.getItem(CLAVE_COLORES));
+    } catch {
+      /* sin almacenamiento: los colores de su Juego del Año */
+    }
+    router.push(urlResultado({ nombre: estado.nombre, picks }, clasica));
   };
 
   // Deslizar a los lados cambia de categoría; el scroll vertical sigue siendo del navegador.

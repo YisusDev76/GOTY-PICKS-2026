@@ -3,6 +3,7 @@ import { C, caratula, dominio, fondoDe, fuentes, Icono, Marco, oroFoil } from "@
 import {
   contenidaEn,
   decodificar,
+  esClasica,
   fechaSello,
   FORMATOS,
   iniciales,
@@ -43,7 +44,7 @@ export async function GET(request: Request) {
   const goty = todos.find((p) => p.categoria.principal === 1) ?? null;
   const resto = todos.filter((p) => p !== goty);
   const portadas = goty ? await caratulasDe(goty) : { fav: null, bet: null };
-  const tema = temaDe(todos);
+  const tema = temaDe(todos, esClasica(searchParams.get("t")));
   // Sobre lo que sale en la imagen (que puede ser un recorte de "Las 5" o "Las 10"), no sobre la boleta entera.
   const juicio = veredicto(todos);
   const corazonVsCartera = lineaGoty(todos);

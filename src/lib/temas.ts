@@ -253,8 +253,10 @@ const TEMAS: Record<string, Tema> = {
 /**
  * El tema de una boleta: el del ❤️ en Juego del Año (la categoría principal 1); si no hay ❤️, el de la 💰;
  * si la boleta no trae Juego del Año o el juego no tiene tema, la gala de siempre.
+ * `clasica`: quien eligió «Clásica» en la boleta (`t=clasica` en la URL) se queda con la gala.
  */
-export function temaDe(filas: PickLegible[]): Tema {
+export function temaDe(filas: PickLegible[], clasica = false): Tema {
+  if (clasica) return TEMA_GALA;
   const goty = filas.find((f) => f.categoria.principal === 1);
   const juego = (goty?.fav ?? goty?.bet)?.juego;
   return (juego && TEMAS[juego]) || TEMA_GALA;
