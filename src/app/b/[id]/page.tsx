@@ -43,7 +43,7 @@ export async function generateMetadata({ params, searchParams }: Props): Promise
 
 export default async function BoletaCompartida({ params, searchParams }: Props) {
   const { id } = await params;
-  // `?t=clasica`: la misma boleta sellada con los colores de siempre (es solo cómo se muestra).
+  // `?t=clasica`: la misma boleta guardada con los colores de siempre (es solo cómo se muestra).
   const clasica = esClasica((await searchParams).t);
   const boleta = await buscarBoleta(id);
   if (!boleta || boleta.picks.length === 0) notFound();

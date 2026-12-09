@@ -166,6 +166,10 @@ function Participacion({
 
   if (participacion) {
     const ligas = ligasDe(participacion.picks);
+    // Ver va siempre: después del cierre es donde se ven los aciertos. Lleva el alias como nombre.
+    const verBoleta = `/resultado?${new URLSearchParams(
+      alias ? { p: participacion.codigo, n: alias } : { p: participacion.codigo },
+    )}`;
     return (
       <div className="mt-5">
         <h2 id="titulo-participacion" className="font-display text-2xl leading-tight">
@@ -177,23 +181,27 @@ function Participacion({
           {ligas.length > 0 ? `Compites en ${listaLigas(ligas)}.` : "No entra a ninguna liga: le faltan principales."}
         </p>
         {abiertas && (
-          <>
-            <p className="mt-2 text-sm leading-snug text-tenue text-pretty">
-              ¿Quieres cambiarla? Edítala y vuelve a tocar «Entrar al ranking», hasta que empiece el pre-show.
-            </p>
-            <Link
-              href={`/?p=${participacion.codigo}`}
-              className="mt-3 inline-block text-sm text-marfil underline underline-offset-4"
-            >
+          <p className="mt-2 text-sm leading-snug text-tenue text-pretty">
+            ¿Quieres cambiarla? Edítala y vuelve a tocar «Entrar al ranking», hasta que empiece el pre-show.
+          </p>
+        )}
+        <p className="mt-3 flex flex-wrap gap-x-6 gap-y-2 text-sm">
+          <Link href={verBoleta} className="text-marfil underline underline-offset-4">
+            Ver mi boleta
+          </Link>
+          {abiertas && (
+            <Link href={`/?p=${participacion.codigo}`} className="text-marfil underline underline-offset-4">
               Editar mi boleta
             </Link>
-            <details className="mt-4 text-sm">
-              <summary className="cursor-pointer text-tenue underline decoration-borde underline-offset-4 hover:text-marfil">
-                Cambiar mi alias
-              </summary>
-              <FormularioAlias alias={alias} sugerencia={sugerencia} boton="Guardar alias" />
-            </details>
-          </>
+          )}
+        </p>
+        {abiertas && (
+          <details className="mt-4 text-sm">
+            <summary className="cursor-pointer text-tenue underline decoration-borde underline-offset-4 hover:text-marfil">
+              Cambiar mi alias
+            </summary>
+            <FormularioAlias alias={alias} sugerencia={sugerencia} boton="Guardar alias" />
+          </details>
         )}
       </div>
     );

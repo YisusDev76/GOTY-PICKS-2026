@@ -30,10 +30,7 @@ export function veredicto(filas: PickLegible[]): Veredicto | null {
   }
   if (parte >= 0.7) {
     const donde = difieren === 1 ? "en 1 categoría" : `en ${difieren} categorías`;
-    return {
-      titulo: "Cabeza fría, casi siempre",
-      linea: `Casi siempre apuestas por lo que quieres, pero ${donde} tu corazón va por su cuenta.`,
-    };
+    return { titulo: "Cabeza fría, casi siempre", linea: `Apuestas por lo que quieres, salvo ${donde}.` };
   }
   if (parte >= 0.4) {
     return { titulo: "Perfectamente equilibrado", linea: "…como todo debe ser." };

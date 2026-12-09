@@ -57,7 +57,7 @@ function variablesTema(tema: Tema): CSSProperties | undefined {
  *
  * Con `ganadores` (desde el pre-show), cada categoría ya anunciada lleva palomita o tache y el pie
  * muestra el marcador. `tardia` avisa que la boleta se guardó cuando ya había premios entregados.
- * `sellada` (solo en /b/<id>): cuándo se guardó. Esa boleta ya no cambia, y el pie lo dice junto al folio.
+ * `sellada` (solo en /b/<id>): cuándo se creó el link. Ese link ya no cambia, pero no toca el ranking.
  */
 export function VistaBoleta({
   picks,
@@ -188,10 +188,10 @@ export function VistaBoleta({
             {folio && <p className="shrink-0 font-pixel text-base text-acento/80">#{folio}</p>}
           </div>
         )}
-        {/* El sello, en su propia línea: junto al folio le quitaría ancho al veredicto en el celular. */}
+        {/* La fecha del link, en su propia línea: junto al folio le quitaría ancho al veredicto en el celular. */}
         {sellada && (
           <p className="mt-4 font-pixel text-base text-acento/80">
-            <time dateTime={sellada.toISOString()}>Sellada {fechaSello(sellada, true)}</time>
+            <time dateTime={sellada.toISOString()}>Link creado el {fechaSello(sellada, true)}</time>
           </p>
         )}
         {tardia ? (
@@ -201,7 +201,7 @@ export function VistaBoleta({
         ) : (
           sellada && (
             <p className="mt-1 text-sm leading-snug text-tenue text-pretty">
-              Hora del centro de México. Esta boleta ya no se puede editar: cualquier cambio sale con otro folio.
+              Hora del centro de México. Este link no cambia: si editas tus picks, sale otro. Tu lugar en el ranking va aparte.
             </p>
           )
         )}

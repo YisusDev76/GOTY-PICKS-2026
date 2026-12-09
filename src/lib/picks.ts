@@ -127,8 +127,8 @@ export const FORMATOS: Record<Formato, { ancho: number; alto: number; nombre: st
 };
 
 /**
- * `folio`: el id de la boleta guardada (/b/<id>) de la que sale la imagen. La API lo imprime con su fecha solo
- * si la boleta existe y contiene estos picks, así la historia de "Las 5" apunta a la boleta completa sellada.
+ * `folio`: el id de la boleta guardada (/b/<id>) de la que sale la imagen. La API lo imprime solo si
+ * la boleta existe y contiene estos picks, así la historia de "Las 5" apunta a la boleta completa guardada.
  */
 export function urlImagen(
   codigo: string,
@@ -143,7 +143,8 @@ export function urlImagen(
   if (clasica) params.set("t", "clasica");
   // La imagen se guarda en la CDN como inmutable: subir `v` cuando cambie su diseño, para que los links ya
   // compartidos no se queden con la vieja. v=2: los temas por Juego del Año (src/lib/temas.ts). v=3: el folio.
-  params.set("v", "3");
+  // v=4: la línea del veredicto y, a la derecha del pie, siempre la fecha de la gala (sin "Sellada").
+  params.set("v", "4");
   return `/api/imagen?${params.toString()}`;
 }
 
@@ -152,7 +153,7 @@ export function contenidaEn(picks: Pick[], boleta: Pick[]): boolean {
   return picks.every((p) => boleta.some((b) => b.cat === p.cat && b.fav === p.fav && b.bet === p.bet));
 }
 
-/** Fecha del sello de una boleta guardada, en hora de CDMX: "08 dic" o, con hora, "08 dic · 14:32". */
+/** Fecha en que se guardó una boleta (su link corto), en hora de CDMX: "08 dic" o, con hora, "08 dic · 14:32". */
 export function fechaSello(fecha: Date, conHora = false): string {
   const partes = Object.fromEntries(
     new Intl.DateTimeFormat("es-MX", {
