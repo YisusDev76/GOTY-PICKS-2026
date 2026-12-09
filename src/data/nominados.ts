@@ -10,10 +10,10 @@
  * (antes, lee "Varios años" en el README: los links viejos necesitan seguir leyendo 2026).
  */
 import { EDICION_2026 } from "./ediciones/2026";
-import type { Categoria } from "./tipos";
+import type { Categoria, CreditoFoto } from "./tipos";
 import { validarEdicion } from "./validar";
 
-export type { Categoria, Edicion, Juego, Nominado } from "./tipos";
+export type { Categoria, CreditoFoto, Edicion, Juego, Nominado } from "./tipos";
 
 const VIGENTE = EDICION_2026;
 
@@ -35,6 +35,8 @@ export const EDICION = {
 };
 
 export const CATEGORIAS: Categoria[] = VIGENTE.categorias;
+
+export const CREDITOS_FOTOS: CreditoFoto[] = VIGENTE.creditosFotos ?? [];
 
 /**
  * Las `cuantas` categorías más importantes ("Las 5", "Las 10"), en el orden de la lista (el de la gala).

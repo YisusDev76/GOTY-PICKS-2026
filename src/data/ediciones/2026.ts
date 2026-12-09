@@ -19,6 +19,8 @@
 import { j, n } from "../juegos";
 import type { Edicion } from "../tipos";
 
+const CC = (ruta: string, nombre: string) => ({ nombre, url: `https://creativecommons.org/licenses/${ruta}/` });
+
 export const EDICION_2026 = {
   anio: 2026,
   nombre: "The Game Awards 2026",
@@ -35,11 +37,11 @@ export const EDICION_2026 = {
       nombreOriginal: "Best Performance",
       principal: 8,
       nominados: [
-        n("Angela Sant'Albano", "Resident Evil Requiem"),
-        n("Liam McIntyre", "Marvel's Wolverine"),
-        n("Manni L. Perez", "Grand Theft Auto VI"),
-        n("Patrick Gibson", "007 First Light"),
-        n("Rahul Kohli", "Saros"),
+        n("Angela Sant'Albano", "Resident Evil Requiem", "/portadas/actores/angela-sant-albano.webp"),
+        n("Liam McIntyre", "Marvel's Wolverine", "/portadas/actores/liam-mcintyre.webp"),
+        n("Manni L. Perez", "Grand Theft Auto VI", "/portadas/actores/manni-l-perez.webp"),
+        n("Patrick Gibson", "007 First Light", "/portadas/actores/patrick-gibson.webp"),
+        n("Rahul Kohli", "Saros", "/portadas/actores/rahul-kohli.webp"),
       ],
     },
     {
@@ -403,6 +405,39 @@ export const EDICION_2026 = {
         j("re-requiem"),
         j("zelda-ocarina"),
       ],
+    },
+  ],
+  // Fotos de Mejor Actuación (public/portadas/actores, recortadas a 480×640). Las de Wikimedia Commons tienen
+  // licencia libre con crédito obligatorio; la de Manni L. Perez no hay libre y viene de su Instagram.
+  creditosFotos: [
+    {
+      persona: "Angela Sant'Albano",
+      autor: "Moni (cuadro de una entrevista)",
+      fuente: "https://commons.wikimedia.org/wiki/File:Angela_Sant%27Albano,_2026_interview.png",
+      licencia: CC("by/4.0", "CC BY 4.0"),
+    },
+    {
+      persona: "Liam McIntyre",
+      autor: "Florida Supercon",
+      fuente: "https://commons.wikimedia.org/wiki/File:Liam_McIntyre_2014.jpg",
+      licencia: CC("by/2.0", "CC BY 2.0"),
+    },
+    {
+      persona: "Manni L. Perez",
+      // Sin link: circulan cuentas falsas a su nombre y no hay una verificada que enlazar.
+      autor: "su Instagram",
+    },
+    {
+      persona: "Patrick Gibson",
+      autor: "JaceMerlyn",
+      fuente: "https://commons.wikimedia.org/wiki/File:Patrick_Gibson_at_MCM_Brum_2026_01.jpg",
+      licencia: CC("by-sa/4.0", "CC BY-SA 4.0"),
+    },
+    {
+      persona: "Rahul Kohli",
+      autor: "Gage Skidmore",
+      fuente: "https://commons.wikimedia.org/wiki/File:Rahul_Kohli_April_2015.jpg",
+      licencia: CC("by-sa/2.0", "CC BY-SA 2.0"),
     },
   ],
 } satisfies Edicion;

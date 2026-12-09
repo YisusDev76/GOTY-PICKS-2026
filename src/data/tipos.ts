@@ -28,6 +28,17 @@ export type Categoria = {
   nominados: Nominado[];
 };
 
+/** Crédito de una foto que no es carátula (las de los actores). Las de licencia libre exigen autor y licencia. */
+export type CreditoFoto = {
+  /** Quién sale en la foto. */
+  persona: string;
+  autor: string;
+  /** Página de la foto original (en Wikimedia Commons). */
+  fuente?: string;
+  /** Sin licencia cuando la foto no la tiene (se usa por ser informativa y se quita si la piden). */
+  licencia?: { nombre: string; url: string };
+};
+
 /** Una entrega de The Game Awards: un archivo en src/data/ediciones/ por año. */
 export type Edicion = {
   anio: number;
@@ -42,4 +53,6 @@ export type Edicion = {
   /** Inicio de la transmisión, con zona horaria: la hora que se anuncia ("¿a qué hora es?"). */
   inicioTransmision: string;
   categorias: Categoria[];
+  /** Créditos de las fotos de `n(..., portada)`: van en la página de nominados (#creditos). */
+  creditosFotos?: CreditoFoto[];
 };

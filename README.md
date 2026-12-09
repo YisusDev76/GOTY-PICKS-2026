@@ -357,6 +357,10 @@ la vista previa del sitio y el favicon.
 
 Cada versión tiene su etiqueta en git (`git show v1.3.0`).
 
+- **v1.7.2** (8 dic 2026): fotos de los 5 nominados a Mejor Actuación (la única categoría de Las 10 sin
+  juegos), en `public/portadas/actores` a 480×640, con `n(titulo, detalle, portada)`. Cuatro son de Wikimedia
+  Commons con licencia CC y la de Manni L. Perez es de su Instagram. Los créditos van en
+  `/the-game-awards-2026#creditos` (enlazados desde el pie) y salen de `creditosFotos` de la edición.
 - **v1.7.1** (8 dic 2026): boleta sellada. `/b/<id>` muestra cuándo se guardó ("Sellada 07 dic · 22:51", hora
   de CDMX) y avisa que ya no se puede editar: la base no deja cambiarla y un cambio sale con otro folio. La
   imagen hecha desde un link corto lleva en el pie el link de la boleta completa y la fecha del sello, aunque sea

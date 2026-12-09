@@ -105,7 +105,10 @@ export function j(slug: SlugJuego): Nominado {
     : { titulo: juego.titulo, juego: slug };
 }
 
-/** Nominación que no es un juego del catálogo: `n("Manni L. Perez", "Grand Theft Auto VI")`. */
-export function n(titulo: string, detalle?: string): Nominado {
-  return detalle ? { titulo, detalle } : { titulo };
+/**
+ * Nominación que no es un juego del catálogo: `n("Manni L. Perez", "Grand Theft Auto VI")`.
+ * La foto es opcional (ruta en /public, 480×640): si lleva una, su crédito va en `CREDITOS_FOTOS` de la edición.
+ */
+export function n(titulo: string, detalle?: string, portada?: string): Nominado {
+  return { titulo, ...(detalle && { detalle }), ...(portada && { portada }) };
 }
