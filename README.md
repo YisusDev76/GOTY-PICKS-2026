@@ -357,6 +357,11 @@ la vista previa del sitio y el favicon.
 
 Cada versión tiene su etiqueta en git (`git show v1.3.0`).
 
+- **v1.10.0** (9 dic 2026): `/admin` para cargar ganadores desde el celular. Solo la ve quien esté en
+  `admins` (a los demás les da 404): se entra con Google en `/ranking` y luego se abre `/admin`. Cada toque es un
+  upsert en `ganadores` (corregir = tocar a otro; «Quitar ganador» lo borra) y regenera `/the-game-awards-2026` y
+  `/ranking`. El sitio sigue sin enseñar ganadores antes del pre-show. La chuleta SQL queda de respaldo. El
+  fusible de `boletas` sube de 30 a 120 por minuto.
 - **v1.9.0** (8 dic 2026): menú y «Atrás». La barra HUD sale en todas las pantallas con un «MENÚ» que abre
   un menú de pausa (Inicio, Mi boleta, Ranking, Nominados y hora, Minijuego); «Mi boleta» es la última que
   armaste en ese navegador (`goty-ultima-boleta`). Al armar, «← Categorías» pasa a «← Atrás» y la flecha de
@@ -435,7 +440,7 @@ de quién atinó más. Hay **fecha límite real**: el registro tiene que estar p
      en `CATEGORIAS`, el mismo índice del `codigo`) con su `nominado`. Cualquiera la lee, y solo escribe
      quien esté en `admins` (`es_admin()` en la RLS). `boletas` no cambia: es solo para links cortos y el
      ranking lee `participaciones`.
-   - **Cómo se cargan**: en `/admin`, una página que solo ve el admin (a los demás les da 404). La noche de
+   - ✅ **Cómo se cargan** (v1.10.0): en `/admin`, una página que solo ve el admin (a los demás les da 404). La noche de
      la gala tocas el ganador de cada categoría desde el celular y el ranking se actualiza solo. Si falla,
      de respaldo queda una chuleta SQL (una línea por nominado) para el SQL Editor. Nada de scraping: las
      páginas cambian justo esa noche. Tampoco en código: serían ~30 deploys y los ganadores quedarían en el

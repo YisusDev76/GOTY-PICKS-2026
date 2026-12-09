@@ -28,9 +28,10 @@ create policy "leer boletas" on public.boletas
 
 -- ---------------------------------------------------------------------------------------------------------
 -- Fusible contra spam (27 nov 2026). Se puede volver a correr: no rompe nada si ya existe.
--- Si entraron 30 boletas o más en el último minuto (sumando a todo el mundo), la base rechaza la siguiente
+-- Si entraron 120 boletas o más en el último minuto (sumando a todo el mundo), la base rechaza la siguiente
 -- con el código GP429 y /api/boletas responde 429 "intenta en un minuto". Frena igual a quien hable
--- directo con Supabase, sin pasar por la app. Para cambiar el límite, edita el 30 y vuelve a correr esto.
+-- directo con Supabase, sin pasar por la app. Para cambiar el límite, edita el 120 y vuelve a correr esto.
+-- (Era 30; el 9 dic 2026 subió a 120 para el pico de la noche de la gala. La Vercel Firewall limita por IP.)
 
 create index if not exists boletas_creada_en_idx on public.boletas (creada_en);
 create index if not exists boletas_codigo_idx on public.boletas (codigo); -- /api/boletas busca repetidas
@@ -38,7 +39,7 @@ create index if not exists boletas_codigo_idx on public.boletas (codigo); -- /ap
 create or replace function public.fusible_boletas() returns trigger
 language plpgsql set search_path = '' as $$
 begin
-  if (select count(*) from public.boletas where creada_en > now() - interval '1 minute') >= 30 then
+  if (select count(*) from public.boletas where creada_en > now() - interval '1 minute') >= 120 then
     raise exception 'Demasiadas boletas en el último minuto' using errcode = 'GP429';
   end if;
   return new;
@@ -51,8 +52,9 @@ create trigger fusible_boletas before insert on public.boletas
 -- ---------------------------------------------------------------------------------------------------------
 -- Ganadores (para el ranking). Se puede volver a correr: no rompe nada si ya existe.
 -- Cualquiera los lee; solo los escribe quien esté en `admins`, desde /admin con su sesión (rol authenticated).
--- Para hacerte admin, una vez que hayas entrado con tu cuenta (Authentication > Users te da el id):
---   insert into public.admins values ('<tu-uuid>');
+-- Para hacerte admin, una vez que hayas entrado con tu cuenta y elegido alias en /ranking:
+--   insert into public.admins (usuario_id) select id from public.perfiles where alias = '<tu-alias>'
+--   on conflict do nothing;
 
 create table if not exists public.admins (
   usuario_id uuid primary key references auth.users (id) on delete cascade
