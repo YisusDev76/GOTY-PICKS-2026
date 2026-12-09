@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { cache } from "react";
 import { IconoPixel } from "@/components/IconoPixel";
-import { CATEGORIAS, EDICION } from "@/data/nominados";
+import { CATEGORIAS, CREDITOS_FOTOS, EDICION } from "@/data/nominados";
 import { consultarGanadores, puntajeAbierto } from "@/lib/ganadores";
 import { SITIO } from "@/lib/sitio";
 
@@ -225,6 +225,42 @@ export default async function PaginaGala() {
       </div>
 
       <Llamado momento={momento} className="mt-10" />
+
+      {CREDITOS_FOTOS.length > 0 && (
+        <section id="creditos" aria-labelledby="titulo-creditos" className="mt-12 scroll-mt-6 text-sm text-tenue">
+          <h2 id="titulo-creditos" className="font-display text-2xl leading-tight text-marfil">
+            Créditos de las fotos
+          </h2>
+          <p className="mt-1 text-pretty">Las de Mejor Actuación, recortadas para la boleta.</p>
+          <ul className="mt-3 space-y-1.5">
+            {CREDITOS_FOTOS.map(({ persona, autor, fuente, licencia }) => (
+              <li key={persona} className="text-pretty">
+                <span className="text-marfil">{persona}</span>:{" "}
+                {fuente ? (
+                  <a href={fuente} className="underline decoration-borde underline-offset-4 hover:text-marfil">
+                    {autor}
+                  </a>
+                ) : (
+                  autor
+                )}
+                {licencia && (
+                  <>
+                    ,{" "}
+                    <a
+                      href={licencia.url}
+                      rel="license"
+                      className="underline decoration-borde underline-offset-4 hover:text-marfil"
+                    >
+                      {licencia.nombre}
+                    </a>
+                  </>
+                )}
+                .
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
     </main>
   );
 }
