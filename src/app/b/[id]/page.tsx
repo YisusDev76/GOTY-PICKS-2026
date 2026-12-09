@@ -6,7 +6,7 @@ import { EntrarRanking } from "@/components/EntrarRanking";
 import { Exportar } from "@/components/Exportar";
 import { VistaBoleta } from "@/components/VistaBoleta";
 import { leerGanadores, puntajeDesde } from "@/lib/ganadores";
-import { decodificar, limpiarNombre, urlImagen } from "@/lib/picks";
+import { decodificar, esClasica, limpiarNombre, urlImagen } from "@/lib/picks";
 import { vistaPrevia } from "@/lib/veredicto";
 import { supabase } from "@/lib/supabase";
 
@@ -26,8 +26,9 @@ const buscarBoleta = cache(async (id: string) => {
   };
 });
 
-export async function generateMetadata({ params }: Props): Promise<Metadata> {
+export async function generateMetadata({ params, searchParams }: Props): Promise<Metadata> {
   const { id } = await params;
+  const clasica = esClasica((await searchParams).t);
   const boleta = await buscarBoleta(id);
   // Boleta personal: que los buscadores no la indexen (la página pública es /the-game-awards-2026).
   if (!boleta) return { robots: { index: false } };
@@ -35,13 +36,15 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return {
     title: titulo,
     robots: { index: false },
-    openGraph: { ...vistaPrevia(titulo, boleta.picks), images: [urlImagen(boleta.codigo, boleta.nombre, "post", id)] },
+    openGraph: { ...vistaPrevia(titulo, boleta.picks), images: [urlImagen(boleta.codigo, boleta.nombre, "post", id, clasica)] },
     twitter: { card: "summary_large_image" },
   };
 }
 
-export default async function BoletaCompartida({ params }: Props) {
+export default async function BoletaCompartida({ params, searchParams }: Props) {
   const { id } = await params;
+  // `?t=clasica`: la misma boleta sellada con los colores de siempre (es solo cómo se muestra).
+  const clasica = esClasica((await searchParams).t);
   const boleta = await buscarBoleta(id);
   if (!boleta || boleta.picks.length === 0) notFound();
   const ganadores = await leerGanadores();
@@ -57,12 +60,13 @@ export default async function BoletaCompartida({ params }: Props) {
         sellada={boleta.creadaEn}
         ganadores={ganadores}
         tardia={tardia}
+        clasica={clasica}
       />
       <Link href="/" className="boton-oro chaflan mt-6 block px-6 py-4 text-center [--corte:10px]">
         Arma tu propia boleta
       </Link>
       <EntrarRanking codigo={boleta.codigo} ajena />
-      <Exportar codigo={boleta.codigo} nombre={boleta.nombre} backend idGuardado={id} />
+      <Exportar codigo={boleta.codigo} nombre={boleta.nombre} backend idGuardado={id} clasica={clasica} />
     </main>
   );
 }

@@ -357,6 +357,10 @@ la vista previa del sitio y el favicon.
 
 Cada versión tiene su etiqueta en git (`git show v1.3.0`).
 
+- **v1.8.0** (8 dic 2026): colores «Clásica». En «Llévatela a Instagram», si la boleta tiene tema, se elige
+  entre los colores de tu Juego del Año (por defecto) y el terciopelo de siempre. Viaja en la URL como
+  `t=clasica` (`/resultado`, `/b/<id>`, `/api/imagen`) y el navegador lo recuerda (`goty-colores`) para volver
+  con él al editar. Sin el parámetro todo se ve como antes.
 - **v1.7.3** (8 dic 2026): la foto de Angela Sant'Albano ahora es de su Instagram (la de Commons era un cuadro
   de video, borroso). Si piden quitar la suya o la de Manni L. Perez, el plan B (la carátula del juego) está
   anotado en la categoría `actuacion` de `src/data/ediciones/2026.ts`.

@@ -99,11 +99,20 @@ export function recortarPrincipales(picks: Pick[], cuantas: number): Pick[] {
   return picks.filter((p) => principales.has(p.cat));
 }
 
+/**
+ * Colores «Clásica»: la boleta con el terciopelo de siempre en vez de los colores de su Juego del Año. Viaja en la
+ * URL como `t=clasica` (/resultado, /b/<id>, /api/imagen): sin él, todo se ve como antes. La última elección se
+ * recuerda en este navegador para volver a /resultado con ella al editar.
+ */
+export const CLAVE_COLORES = "goty-colores";
+export const esClasica = (t: unknown) => t === "clasica";
+
 /** URL relativa de la página de resultado para una boleta. */
-export function urlResultado(boleta: Boleta): string {
+export function urlResultado(boleta: Boleta, clasica = false): string {
   const params = new URLSearchParams({ p: codificar(boleta.picks) });
   const nombre = limpiarNombre(boleta.nombre);
   if (nombre) params.set("n", nombre);
+  if (clasica) params.set("t", "clasica");
   return `/resultado?${params.toString()}`;
 }
 
@@ -118,10 +127,17 @@ export const FORMATOS: Record<Formato, { ancho: number; alto: number; nombre: st
  * `folio`: el id de la boleta guardada (/b/<id>) de la que sale la imagen. La API lo imprime con su fecha solo
  * si la boleta existe y contiene estos picks, así la historia de "Las 5" apunta a la boleta completa sellada.
  */
-export function urlImagen(codigo: string, nombre: string, formato: Formato, folio?: string | null): string {
+export function urlImagen(
+  codigo: string,
+  nombre: string,
+  formato: Formato,
+  folio?: string | null,
+  clasica = false,
+): string {
   const params = new URLSearchParams({ p: codigo, f: formato });
   if (nombre) params.set("n", nombre);
   if (folio) params.set("b", folio);
+  if (clasica) params.set("t", "clasica");
   // La imagen se guarda en la CDN como inmutable: subir `v` cuando cambie su diseño, para que los links ya
   // compartidos no se queden con la vieja. v=2: los temas por Juego del Año (src/lib/temas.ts). v=3: el folio.
   params.set("v", "3");

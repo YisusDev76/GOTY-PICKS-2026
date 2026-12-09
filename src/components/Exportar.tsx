@@ -2,7 +2,19 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { codificar, decodificar, FORMATOS, recortarPrincipales, urlImagen, type Formato, type Pick } from "@/lib/picks";
+import { useRouter } from "next/navigation";
+import {
+  CLAVE_COLORES,
+  codificar,
+  decodificar,
+  FORMATOS,
+  legible,
+  recortarPrincipales,
+  urlImagen,
+  type Formato,
+  type Pick,
+} from "@/lib/picks";
+import { temaDe } from "@/lib/temas";
 import { IconoPixel } from "./IconoPixel";
 
 type Alcance = "top5" | "top10" | "todas";
@@ -33,21 +45,47 @@ export function Exportar({
   nombre,
   backend,
   idGuardado,
+  clasica: clasicaInicial = false,
 }: {
   codigo: string;
   nombre: string;
   backend: boolean;
   /** Si ya viene de /b/<id>, no hace falta volver a guardar. */
   idGuardado?: string;
+  /** Si la página llegó con `t=clasica`. */
+  clasica?: boolean;
 }) {
+  const router = useRouter();
   const [formato, setFormato] = useState<Formato>("historia");
   const [ocupado, setOcupado] = useState(false);
   const [aviso, setAviso] = useState<string | null>(null);
   const [idCorto, setIdCorto] = useState<string | null>(idGuardado ?? null);
-  const linkCorto = (id: string) => `${window.location.origin}/b/${id}`;
+  const [clasica, setClasica] = useState(clasicaInicial);
+  const linkCorto = (id: string) => `${window.location.origin}/b/${id}${clasica ? "?t=clasica" : ""}`;
 
   // La imagen puede llevar solo las principales; la boleta, el link y "Editar" siguen completos.
   const picks = decodificar(codigo);
+  // Los colores del Juego del Año: si la boleta no tiene tema (sin GOTY o sin tema propio), no hay qué elegir.
+  const temaPropio = temaDe(legible(picks));
+
+  /**
+   * «Clásica» o los colores del Juego del Año. La imagen cambia al momento; la URL se reemplaza (sin sumar al
+   * historial ni mover el scroll) para que la boleta de arriba, el link y su vista previa digan lo mismo.
+   */
+  function elegirColores(nueva: boolean) {
+    if (nueva === clasica) return;
+    setClasica(nueva);
+    try {
+      if (nueva) localStorage.setItem(CLAVE_COLORES, "clasica");
+      else localStorage.removeItem(CLAVE_COLORES);
+    } catch {
+      /* sin almacenamiento: solo no se recuerda para la próxima */
+    }
+    const url = new URL(window.location.href);
+    if (nueva) url.searchParams.set("t", "clasica");
+    else url.searchParams.delete("t");
+    router.replace(`${url.pathname}${url.search}`, { scroll: false });
+  }
   const opciones = alcances(picks);
   // Por defecto "Las 10" (o la mayor que exista): se lee mejor en Instagram.
   const [alcance, setAlcance] = useState<Alcance>(
@@ -57,7 +95,7 @@ export function Exportar({
   const recorte = elegido && elegido.id !== "todas" ? elegido.picks : null;
 
   // Con link corto, la imagen lleva su folio: la historia de "Las 5" apunta a la boleta completa sellada.
-  const src = urlImagen(recorte ? codificar(recorte) : codigo, nombre, formato, idCorto);
+  const src = urlImagen(recorte ? codificar(recorte) : codigo, nombre, formato, idCorto, clasica);
   const archivo = `goty-picks-2026-${formato}${recorte ? `-${alcance}` : ""}.png`;
 
   async function obtenerArchivo(): Promise<File> {
@@ -173,6 +211,18 @@ export function Exportar({
                 chica
               />
             ))}
+          </div>
+        </>
+      )}
+
+      {temaPropio.nombre && (
+        <>
+          <p id="titulo-colores" className="mt-5 text-sm text-tenue">
+            Colores de la boleta
+          </p>
+          <div role="group" aria-labelledby="titulo-colores" className="mt-2 grid grid-cols-2 gap-3">
+            <Placa activo={!clasica} onClick={() => elegirColores(false)} nombre={temaPropio.nombre} dato="Tu GOTY" />
+            <Placa activo={clasica} onClick={() => elegirColores(true)} nombre="Clásica" dato="Oro" />
           </div>
         </>
       )}

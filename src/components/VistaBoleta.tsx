@@ -66,6 +66,7 @@ export function VistaBoleta({
   sellada,
   ganadores,
   tardia = false,
+  clasica = false,
 }: {
   picks: Pick[];
   nombre: string;
@@ -73,6 +74,8 @@ export function VistaBoleta({
   sellada?: Date;
   ganadores?: Ganadores;
   tardia?: boolean;
+  /** «Clásica»: los colores de siempre en vez de los del Juego del Año. */
+  clasica?: boolean;
 }) {
   const filas = legible(picks);
   // El resumen solo compara donde hay ❤️ y 💰: con uno solo (p. ej. "solo apuesto") no hay acuerdo ni desacuerdo.
@@ -83,7 +86,7 @@ export function VistaBoleta({
   const iGoty = filas.findIndex((f) => f.categoria.principal === 1);
   const orden = filas.map((_, i) => i).filter((i) => i !== iGoty);
   const hayPuntaje = puntaje != null && puntaje.anunciadas > 0;
-  const tema = temaDe(filas);
+  const tema = temaDe(filas, clasica);
   // El veredicto (con 5 o más categorías con ❤️ y 💰) reemplaza al resumen; la línea del GOTY va aparte.
   const juicio = veredicto(filas);
   const corazonVsCartera = lineaGoty(filas);

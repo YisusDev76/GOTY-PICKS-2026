@@ -4,34 +4,39 @@ import { EntrarRanking } from "@/components/EntrarRanking";
 import { Exportar } from "@/components/Exportar";
 import { VistaBoleta } from "@/components/VistaBoleta";
 import { leerGanadores } from "@/lib/ganadores";
-import { codificar, decodificar, limpiarNombre, urlImagen } from "@/lib/picks";
+import { codificar, decodificar, esClasica, limpiarNombre, urlImagen } from "@/lib/picks";
 import { vistaPrevia } from "@/lib/veredicto";
 import { backendActivo } from "@/lib/supabase";
 
 type Props = PageProps<"/resultado">;
 
 async function leer(searchParams: Props["searchParams"]) {
-  const { p, n } = await searchParams;
+  const { p, n, t } = await searchParams;
   const picks = decodificar(typeof p === "string" ? p : null);
-  return { picks, codigo: codificar(picks), nombre: limpiarNombre(typeof n === "string" ? n : "") };
+  return {
+    picks,
+    codigo: codificar(picks),
+    nombre: limpiarNombre(typeof n === "string" ? n : ""),
+    clasica: esClasica(t),
+  };
 }
 
 // Vista previa al pegar el link en WhatsApp / X / Discord.
 export async function generateMetadata({ searchParams }: Props): Promise<Metadata> {
-  const { picks, codigo, nombre } = await leer(searchParams);
+  const { picks, codigo, nombre, clasica } = await leer(searchParams);
   // Boleta personal: que los buscadores no la indexen (la página pública es /the-game-awards-2026).
   if (picks.length === 0) return { robots: { index: false } };
   const titulo = nombre ? `Los picks de ${nombre} · GOTY 2026` : "Mis picks · GOTY 2026";
   return {
     title: titulo,
     robots: { index: false },
-    openGraph: { ...vistaPrevia(titulo, picks), images: [urlImagen(codigo, nombre, "post")] },
+    openGraph: { ...vistaPrevia(titulo, picks), images: [urlImagen(codigo, nombre, "post", null, clasica)] },
     twitter: { card: "summary_large_image" },
   };
 }
 
 export default async function Resultado({ searchParams }: Props) {
-  const { picks, codigo, nombre } = await leer(searchParams);
+  const { picks, codigo, nombre, clasica } = await leer(searchParams);
 
   if (picks.length === 0) {
     return (
@@ -51,9 +56,9 @@ export default async function Resultado({ searchParams }: Props) {
 
   return (
     <main className="mx-auto w-full max-w-xl px-4 pt-10">
-      <VistaBoleta picks={picks} nombre={nombre} ganadores={ganadores} />
+      <VistaBoleta picks={picks} nombre={nombre} ganadores={ganadores} clasica={clasica} />
       {backendActivo() && <EntrarRanking codigo={codigo} />}
-      <Exportar codigo={codigo} nombre={nombre} backend={backendActivo()} />
+      <Exportar codigo={codigo} nombre={nombre} backend={backendActivo()} clasica={clasica} />
     </main>
   );
 }
