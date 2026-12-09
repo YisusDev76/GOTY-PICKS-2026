@@ -4,10 +4,9 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { CATEGORIAS, categoriasPrincipales, EDICION, type Nominado } from "@/data/nominados";
-import { CLAVE_COLORES, esClasica, limpiarNombre, urlResultado, type Pick } from "@/lib/picks";
+import { CLAVE_COLORES, CLAVE_ULTIMA_BOLETA, esClasica, limpiarNombre, urlResultado, type Pick } from "@/lib/picks";
 import { AnioPixel } from "./AnioPixel";
 import { IconoPixel } from "./IconoPixel";
-import { HudBar } from "./HudBar";
 import { Portada } from "./Portada";
 
 type Modo = "todas" | "top5" | "top10" | "manual";
@@ -33,6 +32,24 @@ const PERSISTIR =
 /** Pausa antes de pasar sola a la siguiente categoría, para que se vea lo que marcaste. */
 const PAUSA_AVANCE = 1500;
 const PAUSA_IGUAL = 250;
+
+/**
+ * El atrás del celular dentro del flujo: cada paso es una entrada del historial (misma URL) con `goty`:
+ * dónde estás (`en`: la posición de la categoría o "elegir") y de dónde llegaste (`desde`, null si no se sabe).
+ * Se copia el estado que ya tiene la entrada: Next guarda ahí lo suyo y, sin eso, recarga la página al volver.
+ */
+type Lugar = number | "elegir";
+type EntradaPaso = { en: Lugar; desde: Lugar | null };
+
+function anotarPaso(en: Lugar, desde: Lugar | null, modo: "push" | "replace") {
+  const datos = { ...window.history.state, goty: { en, desde } satisfies EntradaPaso };
+  if (modo === "push") window.history.pushState(datos, "");
+  else window.history.replaceState(datos, "");
+}
+
+function entradaActual(): EntradaPaso | undefined {
+  return (window.history.state as { goty?: EntradaPaso } | null)?.goty;
+}
 
 type Estado = {
   modo: Modo;
@@ -104,6 +121,35 @@ export function ArmarBoleta({
     }
   }, [estado, cargado]);
 
+  // El historial: al quedar cargado, si la entrada ya trae un paso (volviste de /resultado con el atrás, o
+  // recargaste), se muestra ese; si no (primera visita o «Editar»), se anota el paso en el que estás.
+  const pasoInicial = useRef(false);
+  useEffect(() => {
+    if (!cargado || pasoInicial.current) return;
+    pasoInicial.current = true;
+    const entrada = entradaActual();
+    if (entrada) mostrarPaso(entrada.en);
+    else anotarPaso(estado.paso === "elegir" ? "elegir" : pos, null, "replace");
+  });
+
+  // Cada atrás/adelante del navegador pinta el paso de su entrada. El manejador vive en una ref para usar
+  // siempre la versión más reciente de mostrarPaso sin volver a registrar el listener.
+  const alVolver = useRef<(llegada: EntradaPaso) => void>(() => {});
+  useEffect(() => {
+    alVolver.current = (llegada) => {
+      cancelarAvance();
+      mostrarPaso(llegada.en);
+    };
+  });
+  useEffect(() => {
+    const escuchar = (e: PopStateEvent) => {
+      const llegada = (e.state as { goty?: EntradaPaso } | null)?.goty;
+      if (llegada) alVolver.current(llegada);
+    };
+    window.addEventListener("popstate", escuchar);
+    return () => window.removeEventListener("popstate", escuchar);
+  }, []);
+
   // Si el componente se desmonta con un avance pendiente, lo cancelamos.
   useEffect(
     () => () => {
@@ -117,6 +163,10 @@ export function ArmarBoleta({
   const ultima = indices.length - 1;
   // La posición se acota aquí: si cambiaste de modo, puede haber quedado fuera de rango.
   const pos = Math.max(0, Math.min(estado.actual, ultima));
+  const posActual = useRef(pos);
+  useEffect(() => {
+    posActual.current = pos;
+  }, [pos]);
 
   /** Con al menos un pick. Basta con 💰 (o solo ❤️): quien no conoce los juegos puede apostar igual. */
   const tieneAlguno = (cat: number) => estado.picks[cat]?.fav != null || estado.picks[cat]?.bet != null;
@@ -145,13 +195,44 @@ export function ArmarBoleta({
     temporizador.current = null;
   }
 
+  /** Hacia adelante: la categoría nueva deja su entrada en el historial (el atrás del celular regresa a esta). */
   const irA = (nueva: number) => {
     cancelarAvance();
     if (nueva < 0 || nueva > ultima || nueva === pos) return;
     setDireccion(nueva > pos ? "der" : "izq");
     actualizar({ actual: nueva });
     window.scrollTo({ top: 0 });
+    if (nueva > pos) anotarPaso(nueva, pos, "push");
   };
+
+  /**
+   * Atrás (botones y deslizar a la derecha): la categoría anterior y, desde la primera, la pantalla de elegir.
+   * Si la entrada actual del historial vino justo de ahí, se regresa con history.back() para que la pantalla y el
+   * historial no se desfasen (el popstate pinta el paso). Si no (llegaste por «Editar» o recargaste), se
+   * reemplaza la entrada.
+   */
+  const atras = () => {
+    cancelarAvance();
+    const destino: Lugar = pos === 0 ? "elegir" : pos - 1;
+    const entrada = entradaActual();
+    if (entrada?.en === pos && entrada.desde === destino) {
+      window.history.back();
+      return;
+    }
+    mostrarPaso(destino);
+    anotarPaso(destino, null, "replace");
+  };
+
+  /** Pinta un paso que viene del historial o de «Atrás»: la animación entra desde la izquierda al regresar. */
+  function mostrarPaso(lugar: Lugar) {
+    if (lugar === "elegir") {
+      actualizar({ paso: "elegir" });
+    } else {
+      setDireccion(lugar < posActual.current ? "izq" : "der");
+      actualizar({ paso: "boleta", actual: lugar });
+    }
+    window.scrollTo({ top: 0 });
+  }
 
   const avanzarLuego = (pausa: number) => {
     cancelarAvance();
@@ -212,7 +293,13 @@ export function ArmarBoleta({
     } catch {
       /* sin almacenamiento: los colores de su Juego del Año */
     }
-    router.push(urlResultado({ nombre: estado.nombre, picks }, clasica));
+    const url = urlResultado({ nombre: estado.nombre, picks }, clasica);
+    try {
+      localStorage.setItem(CLAVE_ULTIMA_BOLETA, url);
+    } catch {
+      /* sin almacenamiento: el menú no tendrá «Mi boleta» */
+    }
+    router.push(url);
   };
 
   // Deslizar a los lados cambia de categoría; el scroll vertical sigue siendo del navegador.
@@ -228,14 +315,13 @@ export function ArmarBoleta({
     toque.current = null;
     if (Math.abs(dx) <= 60 || Math.abs(dx) <= 1.5 * Math.abs(dy)) return;
     // Hacia atrás siempre; hacia adelante solo con la categoría terminada.
-    if (dx > 0) irA(pos - 1);
+    if (dx > 0) atras();
     else if (estaCompleta(indices[pos])) irA(pos + 1);
   };
 
   if (estado.paso === "elegir") {
     return (
       <>
-        <HudBar />
         <main className="mx-auto w-full max-w-xl px-4 pt-8 sm:pt-14">
           <Encabezado />
 
@@ -329,9 +415,11 @@ export function ArmarBoleta({
               onClick={() => {
                 // Retoma en la primera categoría sin terminar (o en la última si ya están todas).
                 const pendiente = indices.findIndex((i) => !estaCompleta(i));
+                const destino = pendiente === -1 ? ultima : pendiente;
                 setDireccion("der");
-                actualizar({ paso: "boleta", actual: pendiente === -1 ? ultima : pendiente });
+                actualizar({ paso: "boleta", actual: destino });
                 window.scrollTo({ top: 0 });
+                anotarPaso(destino, "elegir", "push");
               }}
               className="boton-oro chaflan w-full px-6 py-4 [--corte:10px]"
             >
@@ -364,13 +452,10 @@ export function ArmarBoleta({
       <div className="flex items-center justify-between gap-3">
         <button
           type="button"
-          onClick={() => {
-            cancelarAvance();
-            actualizar({ paso: "elegir" });
-          }}
-          className="rounded-full border border-borde px-4 py-2 text-sm text-tenue"
+          onClick={atras}
+          className="rounded-full border border-marfil/40 px-4 py-2 text-sm font-semibold text-marfil"
         >
-          ← Categorías
+          ← Atrás
         </button>
         <button
           type="button"
@@ -461,12 +546,12 @@ export function ArmarBoleta({
 
       <BarraInferior>
         <div className="flex items-center gap-2">
+          {/* Nunca desactivado: en la primera categoría regresa a elegir categorías. */}
           <button
             type="button"
-            disabled={pos === 0}
-            onClick={() => irA(pos - 1)}
-            aria-label="Categoría anterior"
-            className="shrink-0 rounded-full border border-borde px-4 py-4 font-bold leading-6 disabled:opacity-30"
+            onClick={atras}
+            aria-label="Atrás"
+            className="shrink-0 rounded-full border border-marfil/40 px-4 py-4 font-bold leading-6"
           >
             ←
           </button>

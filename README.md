@@ -357,6 +357,12 @@ la vista previa del sitio y el favicon.
 
 Cada versión tiene su etiqueta en git (`git show v1.3.0`).
 
+- **v1.9.0** (8 dic 2026): menú y «Atrás». La barra HUD sale en todas las pantallas con un «MENÚ» que abre
+  un menú de pausa (Inicio, Mi boleta, Ranking, Nominados y hora, Minijuego); «Mi boleta» es la última que
+  armaste en ese navegador (`goty-ultima-boleta`). Al armar, «← Categorías» pasa a «← Atrás» y la flecha de
+  abajo ya no se desactiva en la primera categoría. Cada categoría deja su entrada en el historial, así que el
+  atrás del celular regresa paso a paso en vez de salir de la app. El minijuego de la 404 tiene su página,
+  `/minijuego`.
 - **v1.8.0** (8 dic 2026): colores «Clásica». En «Llévatela a Instagram», si la boleta tiene tema, se elige
   entre los colores de tu Juego del Año (por defecto) y el terciopelo de siempre. Viaja en la URL como
   `t=clasica` (`/resultado`, `/b/<id>`, `/api/imagen`) y el navegador lo recuerda (`goty-colores`) para volver
