@@ -36,8 +36,12 @@ export const EDICION_2026 = {
       nombre: "Mejor Actuación",
       nombreOriginal: "Best Performance",
       principal: 8,
+      // Plan B si piden quitar una foto de Instagram: en su línea, poner la carátula del juego en vez de la foto
+      // ("/portadas/re-requiem.webp" para Angela, "/portadas/gta6.webp" para Manni) y borrar su crédito en
+      // `creditosFotos`, al final. Una foto que se reemplaza cambia de nombre (angela-sant-albano-2): las de
+      // /portadas se guardan un día en caché.
       nominados: [
-        n("Angela Sant'Albano", "Resident Evil Requiem", "/portadas/actores/angela-sant-albano.webp"),
+        n("Angela Sant'Albano", "Resident Evil Requiem", "/portadas/actores/angela-sant-albano-2.webp"),
         n("Liam McIntyre", "Marvel's Wolverine", "/portadas/actores/liam-mcintyre.webp"),
         n("Manni L. Perez", "Grand Theft Auto VI", "/portadas/actores/manni-l-perez.webp"),
         n("Patrick Gibson", "007 First Light", "/portadas/actores/patrick-gibson.webp"),
@@ -408,13 +412,12 @@ export const EDICION_2026 = {
     },
   ],
   // Fotos de Mejor Actuación (public/portadas/actores, recortadas a 480×640). Las de Wikimedia Commons tienen
-  // licencia libre con crédito obligatorio; la de Manni L. Perez no hay libre y viene de su Instagram.
+  // licencia libre con crédito obligatorio; las de Angela Sant'Albano y Manni L. Perez son de su Instagram, sin
+  // licencia (ver el plan B en la categoría "actuacion").
   creditosFotos: [
     {
       persona: "Angela Sant'Albano",
-      autor: "Moni (cuadro de una entrevista)",
-      fuente: "https://commons.wikimedia.org/wiki/File:Angela_Sant%27Albano,_2026_interview.png",
-      licencia: CC("by/4.0", "CC BY 4.0"),
+      autor: "su Instagram",
     },
     {
       persona: "Liam McIntyre",
