@@ -158,6 +158,11 @@ const ICONOS = {
     colores: { x: "#eab84a" },
     filas: ["x...", "xx..", "xxx.", "xxxx", "xxx.", "xx..", "x..."],
   },
+  // Botón del menú de pausa (8×8: a 16 px cada píxel mide 2).
+  menu: {
+    colores: { x: "#eab84a" },
+    filas: ["xxxxxxxx", "xxxxxxxx", "........", "xxxxxxxx", "xxxxxxxx", "........", "xxxxxxxx", "xxxxxxxx"],
+  },
 } satisfies Record<string, { colores: Record<string, string>; filas: string[] }>;
 
 export type NombrePixel = keyof typeof ICONOS;

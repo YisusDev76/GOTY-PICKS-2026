@@ -105,6 +105,9 @@ export function recortarPrincipales(picks: Pick[], cuantas: number): Pick[] {
  * recuerda en este navegador para volver a /resultado con ella al editar.
  */
 export const CLAVE_COLORES = "goty-colores";
+
+/** La última boleta que armaste en este navegador (su URL de /resultado): «Mi boleta» del menú. */
+export const CLAVE_ULTIMA_BOLETA = "goty-ultima-boleta";
 export const esClasica = (t: unknown) => t === "clasica";
 
 /** URL relativa de la página de resultado para una boleta. */

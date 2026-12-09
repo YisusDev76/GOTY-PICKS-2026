@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Instrument_Serif, Inter, Silkscreen } from "next/font/google";
 import Link from "next/link";
 import { Analitica } from "@/components/Analitica";
+import { HudBar } from "@/components/HudBar";
 import { SITIO } from "@/lib/sitio";
 import "./globals.css";
 
@@ -36,6 +37,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     <html lang="es" className={`${instrument.variable} ${silkscreen.variable} ${inter.variable} h-full antialiased`}>
       {/* suppressHydrationWarning: extensiones como ColorZilla le agregan atributos al <body> y React avisa. */}
       <body suppressHydrationWarning className="group min-h-full flex flex-col">
+        {/* La HUD (cuenta regresiva y menú de pausa) va en todas las pantallas. */}
+        <HudBar />
         {children}
         {/* El hueco para la barra fija solo hace falta en las pantallas que la tienen. */}
         <footer className="mt-auto px-4 pb-8 pt-10 text-center text-xs text-tenue group-has-[[data-barra-inferior]]:pb-28">
