@@ -357,6 +357,11 @@ la vista previa del sitio y el favicon.
 
 Cada versión tiene su etiqueta en git (`git show v1.3.0`).
 
+- **v1.10.1** (9 dic 2026): pulido de la boleta. En `/ranking`, «Ver mi boleta» abre la boleta con la que compites
+  (también después del cierre, para ver tus aciertos). La imagen ya lleva la línea del veredicto debajo del título
+  («Perfectamente equilibrado / …como todo debe ser.»), y la de «Cabeza fría» se acortó a un renglón. Fuera
+  «Sellada»: la imagen pone siempre «10 dic 2026» y `/b/<id>` dice «Link creado el …», porque esa fecha es la del
+  link corto y no toca la participación del ranking. La imagen sube a `v=4`.
 - **v1.10.0** (9 dic 2026): `/admin` para cargar ganadores desde el celular. Solo la ve quien esté en
   `admins` (a los demás les da 404): se entra con Google en `/ranking` y luego se abre `/admin`. Cada toque es un
   upsert en `ganadores` (corregir = tocar a otro; «Quitar ganador» lo borra) y regenera `/the-game-awards-2026` y

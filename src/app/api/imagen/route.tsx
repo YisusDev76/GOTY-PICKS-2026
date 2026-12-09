@@ -4,7 +4,6 @@ import {
   contenidaEn,
   decodificar,
   esClasica,
-  fechaSello,
   FORMATOS,
   iniciales,
   legible,
@@ -25,7 +24,7 @@ import { lineaGoty, veredicto, type Veredicto } from "@/lib/veredicto";
  * flexbox (nada de grid) y cada <div> con varios hijos necesita display:flex.
  * Colores, fuentes, iconos y marco: src/lib/imagen.tsx (compartidos con opengraph-image). El terciopelo, los
  * filetes y la trama salen del tema de la boleta (src/lib/temas.ts): los del Juego del Año que marcaste.
- * Con `b`, el pie lleva el link de esa boleta guardada y la fecha de su sello (ver `selloDe`).
+ * Con `b`, el pie lleva el link de esa boleta guardada (ver `folioDe`).
  */
 
 export async function GET(request: Request) {
@@ -48,7 +47,7 @@ export async function GET(request: Request) {
   // Sobre lo que sale en la imagen (que puede ser un recorte de "Las 5" o "Las 10"), no sobre la boleta entera.
   const juicio = veredicto(todos);
   const corazonVsCartera = lineaGoty(todos);
-  const sello = await selloDe(searchParams.get("b"), picks);
+  const folio = await folioDe(searchParams.get("b"), picks);
 
   return new ImageResponse(
     <Boleta
@@ -62,7 +61,7 @@ export async function GET(request: Request) {
       tema={tema}
       juicio={juicio}
       corazonVsCartera={corazonVsCartera}
-      sello={sello}
+      folio={folio}
     />,
     {
       width: ancho,
@@ -76,19 +75,17 @@ export async function GET(request: Request) {
   );
 }
 
-type Sello = { folio: string; fecha: string };
-
 /**
- * El folio y la fecha de la boleta guardada /b/<folio>, solo si existe y contiene los picks de la imagen (la
- * imagen puede ser su recorte de "Las 5"). Así nadie imprime un folio ajeno. Si no, null: la imagen sale sin él.
+ * El folio de la boleta guardada /b/<folio>, solo si existe y contiene los picks de la imagen (la imagen puede
+ * ser su recorte de "Las 5"). Así nadie imprime un folio ajeno. Si no, null: la imagen sale sin él.
  */
-async function selloDe(folio: string | null, picks: Pick[]): Promise<Sello | null> {
+async function folioDe(folio: string | null, picks: Pick[]): Promise<string | null> {
   const db = supabase();
   if (!db || !folio || !/^[a-z0-9]{8}$/.test(folio)) return null;
-  const { data, error } = await db.from("boletas").select("codigo, creada_en").eq("id", folio).maybeSingle();
-  if (error) console.error("Supabase sello de la imagen", error);
+  const { data, error } = await db.from("boletas").select("codigo").eq("id", folio).maybeSingle();
+  if (error) console.error("Supabase folio de la imagen", error);
   if (!data || !contenidaEn(picks, decodificar(data.codigo))) return null;
-  return { folio, fecha: fechaSello(new Date(data.creada_en as string)) };
+  return folio;
 }
 
 type Voto = "corazon" | "moneda";
@@ -127,7 +124,7 @@ function Boleta({
   tema,
   juicio,
   corazonVsCartera,
-  sello,
+  folio,
 }: {
   goty: PickLegible | null;
   portadas: Portadas;
@@ -139,7 +136,7 @@ function Boleta({
   tema: Tema;
   juicio: Veredicto | null;
   corazonVsCartera: string | null;
-  sello: Sello | null;
+  folio: string | null;
 }) {
   const historia = alto > 1500;
   const margenMarco = 30;
@@ -157,8 +154,10 @@ function Boleta({
   const holgado = base?.caratulas === true;
   const mostrarGoty = holgado ? corazonVsCartera : null;
   const letraVeredicto = holgado ? 46 : 36;
-  // El pie crece con el veredicto (título en serif) y con la línea del Juego del Año.
-  const alturaVeredicto = Math.round(letraVeredicto * 1.1) + 7;
+  // La línea del veredicto ("…como todo debe ser.") explica el título: va siempre, en un renglón.
+  const letraLinea = holgado ? 26 : 22;
+  // El pie crece con el veredicto (título en serif y su línea) y con la línea del Juego del Año.
+  const alturaVeredicto = Math.round(letraVeredicto * 1.1) + 7 + Math.round(letraLinea * 1.3) + 4;
   const alturaGoty = 38;
   const alturaPie = 96 + (juicio ? alturaVeredicto : 0) + (mostrarGoty ? alturaGoty : 0);
   // El cartel cede al pie lo que este creció (hasta una cuarta parte), para que las filas no se achiquen.
@@ -319,6 +318,11 @@ function Boleta({
               {juicio.titulo}
             </div>
           )}
+          {juicio && (
+            <div style={{ display: "flex", marginTop: 4, fontSize: letraLinea, lineHeight: 1.3, color: tema.tenue }}>
+              {juicio.linea}
+            </div>
+          )}
           {mostrarGoty && (
             <div style={{ display: "flex", marginTop: juicio ? 6 : "auto", fontSize: 26, fontWeight: 800, color: C.marfil }}>
               {mostrarGoty}
@@ -334,14 +338,14 @@ function Boleta({
               color: tema.tenue,
             }}
           >
-            {/* Con sello: dónde ver la boleta completa y desde cuándo está así. */}
-            {sello ? (
-              <span>{`Completa en ${sitio}/b/${sello.folio}`}</span>
+            {/* Con folio: dónde ver la boleta completa. */}
+            {folio ? (
+              <span>{`Completa en ${sitio}/b/${folio}`}</span>
             ) : (
               <span>¿Y los tuyos? Arma tu boleta</span>
             )}
             <span style={{ fontFamily: "Silkscreen", fontSize: 24, color: tema.acento }}>
-              {sello ? `Sellada ${sello.fecha}` : "10 dic 2026"}
+              10 dic 2026
             </span>
           </div>
         </div>

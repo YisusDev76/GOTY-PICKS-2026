@@ -94,7 +94,7 @@ export function Exportar({
   const elegido = opciones.find((o) => o.id === alcance);
   const recorte = elegido && elegido.id !== "todas" ? elegido.picks : null;
 
-  // Con link corto, la imagen lleva su folio: la historia de "Las 5" apunta a la boleta completa sellada.
+  // Con link corto, la imagen lleva su folio: la historia de "Las 5" apunta a la boleta completa guardada.
   const src = urlImagen(recorte ? codificar(recorte) : codigo, nombre, formato, idCorto, clasica);
   const archivo = `goty-picks-2026-${formato}${recorte ? `-${alcance}` : ""}.png`;
 
@@ -247,7 +247,7 @@ export function Exportar({
       {recorte && (
         <p className="mt-2 text-center text-sm text-tenue">
           {idCorto
-            ? `Tu boleta completa (${picks.length}) queda sellada, con fecha y hora, en /b/${idCorto}.`
+            ? `Tu boleta completa (${picks.length}) queda en /b/${idCorto}.`
             : `Tu boleta completa (${picks.length}) sigue en el link y aquí arriba.`}
         </p>
       )}
