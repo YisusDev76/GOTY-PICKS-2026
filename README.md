@@ -357,6 +357,8 @@ la vista previa del sitio y el favicon.
 
 Cada versión tiene su etiqueta en git (`git show v1.3.0`).
 
+- **v1.10.2** (9 dic 2026): pósters en Mejor Adaptación. Los cinco nominados ya no salen con monograma: llevan su
+  póster oficial recortado a 480×640 en `public/portadas/adaptaciones/`. No cambia el orden ni los links.
 - **v1.10.1** (9 dic 2026): pulido de la boleta. En `/ranking`, «Ver mi boleta» abre la boleta con la que compites
   (también después del cierre, para ver tus aciertos). La imagen ya lleva la línea del veredicto debajo del título
   («Perfectamente equilibrado / …como todo debe ser.»), y la de «Cabeza fría» se acortó a un renglón. Fuera
