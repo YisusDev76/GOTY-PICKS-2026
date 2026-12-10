@@ -174,3 +174,36 @@ end $$;
 drop trigger if exists sellar_participacion on public.participaciones;
 create trigger sellar_participacion before update on public.participaciones
   for each row execute function public.sellar_participacion();
+
+-- ---------------------------------------------------------------------------------------------------------
+-- Boletas de invitados (v1.11.0). Se puede volver a correr.
+-- Gente que mandó su boleta (captura, link) sin entrar con Google: el admin la registra desde /admin/invitados.
+-- Tabla aparte, sin cuenta en auth.users: el ranking lee participaciones + invitados y marca a estos como
+-- «invitado». Mismo cierre que todos. Sin update: para corregir, se quita y se vuelve a registrar.
+create table if not exists public.invitados (
+  id             uuid primary key default gen_random_uuid(),
+  alias          text not null check (char_length(alias) between 2 and 20),
+  codigo         text not null check (codigo ~ '^[0-9a-z_]{3,90}$'),
+  creada_en      timestamptz not null default now(),
+  -- Desempate, igual que participaciones.actualizada_en: la hora del registro.
+  actualizada_en timestamptz not null default now()
+);
+create unique index if not exists invitados_alias_idx on public.invitados (lower(alias));
+
+grant select on public.invitados to anon, authenticated;
+grant insert (alias, codigo), delete on public.invitados to authenticated;
+alter table public.invitados enable row level security;
+
+drop policy if exists "leer invitados" on public.invitados;
+create policy "leer invitados" on public.invitados
+  for select to anon, authenticated using (true);
+
+drop policy if exists "admin registra invitados" on public.invitados;
+create policy "admin registra invitados" on public.invitados
+  for insert to authenticated
+  with check (public.es_admin() and now() < public.cierre_participaciones());
+
+drop policy if exists "admin borra invitados" on public.invitados;
+create policy "admin borra invitados" on public.invitados
+  for delete to authenticated
+  using (public.es_admin() and now() < public.cierre_participaciones());

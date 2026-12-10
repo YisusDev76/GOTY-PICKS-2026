@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { CATEGORIAS } from "@/data/nominados";
 import { sesionAdmin } from "@/lib/admin";
@@ -40,7 +41,10 @@ export default async function Admin({ searchParams }: PageProps<"/admin">) {
 
   return (
     <main className="mx-auto w-full max-w-xl px-4 pt-8 pb-16">
-      <div className="flex items-baseline justify-between gap-4">
+      <Link href="/admin/invitados" className="text-sm text-tenue underline underline-offset-4">
+        Boletas de invitados →
+      </Link>
+      <div className="mt-4 flex items-baseline justify-between gap-4">
         <h1 className="font-display text-5xl leading-none tracking-tight">Ganadores</h1>
         <p className="font-pixel text-base text-oro">
           {dosCifras(ganadores.size)}/{dosCifras(CATEGORIAS.length)}

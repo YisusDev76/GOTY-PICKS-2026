@@ -105,7 +105,7 @@ export function TablaRanking({
             <ol className="mt-4 border-t border-oro/25">
               {liga.filas.map((f) => (
                 <li
-                  key={f.alias}
+                  key={`${f.invitado ? "i" : "p"}:${f.alias}`}
                   className="grid grid-cols-[4rem_1fr_auto] items-center gap-3 border-b border-borde py-3 last:border-b-0"
                 >
                   <span className={`font-pixel text-base ${f.posicion <= 3 ? "text-oro" : "text-tenue"}`}>
@@ -118,6 +118,8 @@ export function TablaRanking({
                     <span className="flex items-center gap-1.5 text-sm text-tenue">
                       <IconoPixel nombre="corazon" titulo="Favoritos acertados" className="text-base" />
                       {f.puntaje.fav}
+                      {/* Boleta que registró el admin por alguien sin cuenta: compite igual, solo se dice. */}
+                      {f.invitado && <span className="ml-1.5 border-l border-borde pl-2.5">invitado</span>}
                     </span>
                   </span>
                   <span
