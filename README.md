@@ -84,7 +84,8 @@ src/
   lib/puntaje.ts           ← Puntaje, ligas y orden del ranking (funciones puras)
   lib/ganadores.ts         ← Lee los ganadores y aplica el candado de hora (solo servidor)
   lib/sitio.ts             ← URL pública del sitio (metadatos, canonical, sitemap y robots)
-  lib/ranking.ts           ← Lee las participaciones con su alias (solo servidor)
+  lib/ranking.ts           ← Lee las participaciones con su alias, más las de invitados (solo servidor)
+  lib/invitados.ts         ← Boletas de invitados: del formulario o del link a picks (funciones puras)
   lib/participacion.ts     ← Tu participación, la boleta pendiente (cookie) y el cierre
   lib/pixel.ts             ← Pixel art a mano: corazón, moneda, cursor, la estatuilla y los dígitos 0–9
   lib/imagen.tsx           ← Piezas de next/og compartidas por la imagen de Instagram y la vista previa
@@ -243,6 +244,10 @@ Además:
 - **Boletas armadas tarde**: un `/b/<id>` guardado después del inicio del pre-show lo dice debajo del
   marcador. `/resultado` se puede armar a mano, así que el puntaje ahí es solo para verse: el ranking cuenta
   únicamente participaciones.
+- **Invitados**: boletas de gente que no entró con Google (te mandó captura o link). El admin las registra en
+  `/admin/invitados` (alias, y ❤️/💰 de las 10 principales o el link) y se guardan en la tabla `invitados`, sin
+  cuenta en `auth.users`. Compiten igual y en la tabla llevan la marca «invitado». Mismo cierre que todos; para
+  corregir una, «Quitar» y registrarla otra vez.
 - **Cargar ganadores**: en `supabase/chuleta-ganadores.sql` hay una línea comentada por nominado. Se
   descomenta la del ganador, se selecciona y se corre en el SQL Editor. Es un upsert: correr otra corrige.
 
@@ -357,6 +362,10 @@ la vista previa del sitio y el favicon.
 
 Cada versión tiene su etiqueta en git (`git show v1.3.0`).
 
+- **v1.11.0** (10 dic 2026): boletas de invitados. `/admin/invitados` registra la boleta de alguien que no entró
+  con Google: alias más ❤️/💰 de las 10 principales (la 💰 va igual que el ❤️ salvo que elijas otra) o su link.
+  Tabla nueva `invitados` en `schema.sql` (solo admin escribe, solo antes del cierre). El ranking la suma a las
+  participaciones y marca esas filas con «invitado».
 - **v1.10.2** (9 dic 2026): pósters en Mejor Adaptación. Los cinco nominados ya no salen con monograma: llevan su
   póster oficial recortado a 480×640 en `public/portadas/adaptaciones/`. No cambia el orden ni los links.
 - **v1.10.1** (9 dic 2026): pulido de la boleta. En `/ranking`, «Ver mi boleta» abre la boleta con la que compites

@@ -75,11 +75,14 @@ export type Participante = {
   picks: Pick[];
   /** Cuándo guardó su boleta final (ISO). Gana el desempate quien lo hizo antes. */
   actualizadaEn: string;
+  /** Boleta que registró el admin por alguien sin cuenta (tabla `invitados`). Compite igual; solo se marca. */
+  invitado?: boolean;
 };
 
 export type FilaRanking = {
   posicion: number;
   alias: string;
+  invitado: boolean;
   puntaje: Puntaje;
 };
 
@@ -87,7 +90,12 @@ export type FilaRanking = {
 export function ranking(participantes: Participante[], liga: Liga, ganadores: Ganadores): FilaRanking[] {
   return participantes
     .filter((p) => entraEnLiga(p.picks, liga))
-    .map((p) => ({ alias: p.alias, cuando: Date.parse(p.actualizadaEn), puntaje: puntuar(p.picks, ganadores, liga.cats) }))
+    .map((p) => ({
+      alias: p.alias,
+      invitado: p.invitado === true,
+      cuando: Date.parse(p.actualizadaEn),
+      puntaje: puntuar(p.picks, ganadores, liga.cats),
+    }))
     .sort(
       (a, b) =>
         b.puntaje.bet - a.puntaje.bet ||
@@ -95,5 +103,5 @@ export function ranking(participantes: Participante[], liga: Liga, ganadores: Ga
         a.cuando - b.cuando ||
         a.alias.localeCompare(b.alias),
     )
-    .map(({ alias, puntaje }, i) => ({ posicion: i + 1, alias, puntaje }));
+    .map(({ alias, invitado, puntaje }, i) => ({ posicion: i + 1, alias, invitado, puntaje }));
 }

@@ -39,5 +39,30 @@ export async function leerParticipantes(): Promise<Participante[]> {
     }
     if ((data?.length ?? 0) < POR_PAGINA) break;
   }
-  return participantes;
+  return [...participantes, ...(await leerInvitados())];
+}
+
+/**
+ * Las boletas que el admin registró por gente sin cuenta (/admin/invitados). Son pocas: una sola consulta.
+ * Si falla (p. ej. la tabla aún no existe), el ranking sigue con las participaciones normales.
+ */
+export async function leerInvitados(): Promise<Participante[]> {
+  await connection();
+  const db = supabase();
+  if (!db) return [];
+  const { data, error } = await db
+    .from("invitados")
+    .select("alias, codigo, actualizada_en")
+    .order("actualizada_en")
+    .limit(POR_PAGINA);
+  if (error) {
+    console.error("Supabase invitados", error);
+    return [];
+  }
+  return (data ?? []).flatMap((fila) => {
+    const picks = decodificar(fila.codigo);
+    return fila.alias && picks.length > 0
+      ? [{ alias: fila.alias as string, picks, actualizadaEn: fila.actualizada_en as string, invitado: true }]
+      : [];
+  });
 }
