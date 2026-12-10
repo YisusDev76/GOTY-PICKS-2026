@@ -114,12 +114,14 @@ export const EDICION_2026 = {
       id: "adaptacion",
       nombre: "Mejor Adaptación",
       nombreOriginal: "Best Adaptation",
+      // Pósters oficiales recortados a 480×640 (public/portadas/adaptaciones). Mario venía muy alto (780×1753):
+      // se tomó la franja de en medio, centrada en Mario.
       nominados: [
-        n("Cyberpunk: Edgerunners 2"),
-        n("Fallout (Temporada 2)"),
-        n("Mortal Kombat II"),
-        n("Resident Evil"),
-        n("The Super Mario Galaxy Movie"),
+        n("Cyberpunk: Edgerunners 2", undefined, "/portadas/adaptaciones/cyberpunk-edgerunners-2.webp"),
+        n("Fallout (Temporada 2)", undefined, "/portadas/adaptaciones/fallout-t2.webp"),
+        n("Mortal Kombat II", undefined, "/portadas/adaptaciones/mortal-kombat-2.webp"),
+        n("Resident Evil", undefined, "/portadas/adaptaciones/resident-evil.webp"),
+        n("The Super Mario Galaxy Movie", undefined, "/portadas/adaptaciones/super-mario-galaxy-movie.webp"),
       ],
     },
     {
