@@ -129,6 +129,8 @@ export const FORMATOS: Record<Formato, { ancho: number; alto: number; nombre: st
 /**
  * `folio`: el id de la boleta guardada (/b/<id>) de la que sale la imagen. La API lo imprime solo si
  * la boleta existe y contiene estos picks, así la historia de "Las 5" apunta a la boleta completa guardada.
+ * `anunciados`: cuántos ganadores había al armar la URL. Con folio guardado antes del pre-show, la imagen marca
+ * los aciertos; va en la URL para que cada ganador nuevo dé otra URL y la CDN no sirva la imagen de antes.
  */
 export function urlImagen(
   codigo: string,
@@ -136,15 +138,18 @@ export function urlImagen(
   formato: Formato,
   folio?: string | null,
   clasica = false,
+  anunciados = 0,
 ): string {
   const params = new URLSearchParams({ p: codigo, f: formato });
   if (nombre) params.set("n", nombre);
   if (folio) params.set("b", folio);
   if (clasica) params.set("t", "clasica");
+  if (folio && anunciados > 0) params.set("r", String(anunciados));
   // La imagen se guarda en la CDN como inmutable: subir `v` cuando cambie su diseño, para que los links ya
   // compartidos no se queden con la vieja. v=2: los temas por Juego del Año (src/lib/temas.ts). v=3: el folio.
   // v=4: la línea del veredicto y, a la derecha del pie, siempre la fecha de la gala (sin "Sellada").
-  params.set("v", "4");
+  // v=5: los aciertos (palomita/tache y SCORE) con `r`.
+  params.set("v", "5");
   return `/api/imagen?${params.toString()}`;
 }
 

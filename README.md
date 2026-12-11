@@ -363,6 +363,11 @@ la vista previa del sitio y el favicon.
 
 Cada versión tiene su etiqueta en git (`git show v1.3.0`).
 
+- **v1.12.0** (10 dic 2026): la imagen marca los aciertos. Con folio (`b`) de una boleta guardada antes del
+  pre-show y `r` (cuántos ganadores había al armar la URL), cada voto lleva palomita o tache de píxel, el juego
+  que no ganó se apaga y el pie trae el marcador `SCORE` con los ❤️ acertados, como la boleta de la app. La vista
+  previa de `/b/<id>` dice «17/30 aciertos». Sin folio (un `/resultado` armado a mano) o con una boleta armada
+  tarde, la imagen no presume nada. `urlImagen` sube a `v=5`.
 - **v1.11.1** (10 dic 2026): a la liga Todas se entra con Las 10 completas; las demás categorías vacías valen 0
   (antes pedía las 30). `Liga` separa `cats` (lo que puntúa) de `requisito` (lo que hay que tener para entrar).
   Corrección de datos: la boleta de Baity, armada a las 3:27 p.m. pero nunca registrada, entró a `invitados`

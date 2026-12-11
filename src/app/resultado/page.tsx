@@ -58,7 +58,8 @@ export default async function Resultado({ searchParams }: Props) {
     <main className="mx-auto w-full max-w-xl px-4 pt-10">
       <VistaBoleta picks={picks} nombre={nombre} ganadores={ganadores} clasica={clasica} />
       {backendActivo() && <EntrarRanking codigo={codigo} />}
-      <Exportar codigo={codigo} nombre={nombre} backend={backendActivo()} clasica={clasica} />
+      {/* Sin folio la imagen no marca aciertos; con el link corto (si es de antes de la gala), sí. */}
+      <Exportar codigo={codigo} nombre={nombre} backend={backendActivo()} clasica={clasica} anunciados={ganadores.size} />
     </main>
   );
 }

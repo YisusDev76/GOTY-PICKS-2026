@@ -57,11 +57,11 @@ export async function fuentes() {
 
 /** Iconos de píxel como imagen: los mismos que dibuja la app. */
 const ICONO = Object.fromEntries(
-  (["corazon", "moneda", "cursor", "estatuilla"] as const).map((n) => {
+  (["corazon", "moneda", "cursor", "estatuilla", "palomita", "tache"] as const).map((n) => {
     const { ancho, alto } = dibujoPixel(n);
     return [n, { src: `data:image/svg+xml;base64,${Buffer.from(svgPixel(n)).toString("base64")}`, proporcion: ancho / alto }];
   }),
-) as Record<"corazon" | "moneda" | "cursor" | "estatuilla", { src: string; proporcion: number }>;
+) as Record<"corazon" | "moneda" | "cursor" | "estatuilla" | "palomita" | "tache", { src: string; proporcion: number }>;
 
 export function Icono({ nombre, tam }: { nombre: keyof typeof ICONO; tam: number }) {
   const { src, proporcion } = ICONO[nombre];

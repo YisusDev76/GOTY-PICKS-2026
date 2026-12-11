@@ -1,4 +1,6 @@
 import { ImageResponse } from "next/og";
+import { CATEGORIAS, type Nominado } from "@/data/nominados";
+import { consultarGanadores, puntajeDesde } from "@/lib/ganadores";
 import { C, caratula, dominio, fondoDe, fuentes, Icono, Marco, oroFoil } from "@/lib/imagen";
 import {
   contenidaEn,
@@ -12,6 +14,7 @@ import {
   type Pick,
   type PickLegible,
 } from "@/lib/picks";
+import { dosCifras, puntuar, resumenPuntaje, type Ganadores, type Puntaje } from "@/lib/puntaje";
 import { supabase } from "@/lib/supabase";
 import { imagenTrama, rgba, temaDe, type Tema } from "@/lib/temas";
 import { lineaGoty, veredicto, type Veredicto } from "@/lib/veredicto";
@@ -24,7 +27,9 @@ import { lineaGoty, veredicto, type Veredicto } from "@/lib/veredicto";
  * flexbox (nada de grid) y cada <div> con varios hijos necesita display:flex.
  * Colores, fuentes, iconos y marco: src/lib/imagen.tsx (compartidos con opengraph-image). El terciopelo, los
  * filetes y la trama salen del tema de la boleta (src/lib/temas.ts): los del Juego del Año que marcaste.
- * Con `b`, el pie lleva el link de esa boleta guardada (ver `folioDe`).
+ * Con `b`, el pie lleva el link de esa boleta guardada (ver `folioDe`). Con `b` y `r` (cuántos ganadores había al
+ * armar la URL), si la boleta se guardó antes del pre-show, cada voto lleva palomita o tache y el pie el SCORE.
+ * Solo con folio: un `/resultado` se puede armar a mano después de la gala y no debe presumir aciertos.
  */
 
 export async function GET(request: Request) {
@@ -47,7 +52,10 @@ export async function GET(request: Request) {
   // Sobre lo que sale en la imagen (que puede ser un recorte de "Las 5" o "Las 10"), no sobre la boleta entera.
   const juicio = veredicto(todos);
   const corazonVsCartera = lineaGoty(todos);
-  const folio = await folioDe(searchParams.get("b"), picks);
+  const guardada = await folioDe(searchParams.get("b"), picks);
+  const conAciertos = guardada !== null && searchParams.has("r") && guardada.creadaEn < puntajeDesde();
+  const ganadores: Ganadores = conAciertos ? await consultarGanadores() : new Map();
+  const puntos = puntuar(picks, ganadores);
 
   return new ImageResponse(
     <Boleta
@@ -61,7 +69,9 @@ export async function GET(request: Request) {
       tema={tema}
       juicio={juicio}
       corazonVsCartera={corazonVsCartera}
-      folio={folio}
+      folio={guardada?.id ?? null}
+      ganadores={ganadores}
+      puntaje={puntos.anunciadas > 0 ? puntos : null}
     />,
     {
       width: ancho,
@@ -78,14 +88,37 @@ export async function GET(request: Request) {
 /**
  * El folio de la boleta guardada /b/<folio>, solo si existe y contiene los picks de la imagen (la imagen puede
  * ser su recorte de "Las 5"). Así nadie imprime un folio ajeno. Si no, null: la imagen sale sin él.
+ * Con la fecha en que se guardó: solo una boleta de antes del pre-show marca aciertos.
  */
-async function folioDe(folio: string | null, picks: Pick[]): Promise<string | null> {
+async function folioDe(folio: string | null, picks: Pick[]): Promise<{ id: string; creadaEn: Date } | null> {
   const db = supabase();
   if (!db || !folio || !/^[a-z0-9]{8}$/.test(folio)) return null;
-  const { data, error } = await db.from("boletas").select("codigo").eq("id", folio).maybeSingle();
+  const { data, error } = await db.from("boletas").select("codigo, creada_en").eq("id", folio).maybeSingle();
   if (error) console.error("Supabase folio de la imagen", error);
   if (!data || !contenidaEn(picks, decodificar(data.codigo))) return null;
-  return folio;
+  return { id: folio, creadaEn: new Date(data.creada_en as string) };
+}
+
+/** Si un voto ganó su categoría; undefined si la categoría aún no se anuncia (o la imagen no marca aciertos). */
+type Acierto = (nominado: Nominado | null) => boolean | undefined;
+
+function aciertoDe(ganadores: Ganadores, pick: PickLegible): Acierto {
+  const indice = ganadores.get(CATEGORIAS.indexOf(pick.categoria));
+  const ganador = indice === undefined ? undefined : pick.categoria.nominados[indice];
+  return (nominado) => (ganador === undefined || nominado === null ? undefined : nominado === ganador);
+}
+
+/** Un voto que no ganó: el juego se apaga, como en la boleta de la app. */
+const apagado = (acerto: boolean | undefined) => (acerto === false ? { color: rgba(C.marfil, 0.55) } : {});
+
+/** Palomita o tache de píxel; nada si la categoría aún no se anuncia. El tamaño, en múltiplos de 8. */
+function Marca({ acerto, tam, alFinal = true }: { acerto: boolean | undefined; tam: number; alFinal?: boolean }) {
+  if (acerto === undefined) return null;
+  return (
+    <div style={{ display: "flex", flexShrink: 0, ...(alFinal ? { marginLeft: "auto", paddingLeft: 12 } : {}) }}>
+      <Icono nombre={acerto ? "palomita" : "tache"} tam={tam} />
+    </div>
+  );
 }
 
 type Voto = "corazon" | "moneda";
@@ -125,6 +158,8 @@ function Boleta({
   juicio,
   corazonVsCartera,
   folio,
+  ganadores,
+  puntaje,
 }: {
   goty: PickLegible | null;
   portadas: Portadas;
@@ -137,6 +172,9 @@ function Boleta({
   juicio: Veredicto | null;
   corazonVsCartera: string | null;
   folio: string | null;
+  ganadores: Ganadores;
+  /** Con categorías ya anunciadas: el pie lleva el SCORE en lugar del veredicto, como la boleta de la app. */
+  puntaje: Puntaje | null;
 }) {
   const historia = alto > 1500;
   const margenMarco = 30;
@@ -152,14 +190,21 @@ function Boleta({
   // Sin carátulas (boleta casi completa, o sin Juego del Año) no hay cartel que ceda espacio: el pie crece lo
   // menos posible. El veredicto va más chico y la línea del GOTY se omite, porque la franja ya pone ❤️ y 💰 juntos.
   const holgado = base?.caratulas === true;
-  const mostrarGoty = holgado ? corazonVsCartera : null;
+  const veredictoVisible = puntaje ? null : juicio;
+  const mostrarGoty = holgado && !puntaje ? corazonVsCartera : null;
   const letraVeredicto = holgado ? 46 : 36;
   // La línea del veredicto ("…como todo debe ser.") explica el título: va siempre, en un renglón.
   const letraLinea = holgado ? 26 : 22;
   // El pie crece con el veredicto (título en serif y su línea) y con la línea del Juego del Año.
   const alturaVeredicto = Math.round(letraVeredicto * 1.1) + 7 + Math.round(letraLinea * 1.3) + 4;
   const alturaGoty = 38;
-  const alturaPie = 96 + (juicio ? alturaVeredicto : 0) + (mostrarGoty ? alturaGoty : 0);
+  // El marcador de arcade: "SCORE" y el número en Silkscreen, a múltiplos de 8.
+  const letraEtiqueta = holgado ? 24 : 16;
+  const letraScore = holgado ? 64 : 48;
+  const alturaMarcador = letraEtiqueta + 8 + letraScore + 10 + Math.round(letraLinea * 1.3) + 4;
+  const alturaPie = puntaje
+    ? 96 + alturaMarcador
+    : 96 + (juicio ? alturaVeredicto : 0) + (mostrarGoty ? alturaGoty : 0);
   // El cartel cede al pie lo que este creció (hasta una cuarta parte), para que las filas no se achiquen.
   const cartel =
     base && holgado ? { ...base, alto: Math.max(Math.round(base.alto * 0.75), base.alto - (alturaPie - 96)) } : base;
@@ -268,6 +313,7 @@ function Boleta({
             conCaratulas={cartel.caratulas}
             historia={historia}
             tema={tema}
+            acierto={aciertoDe(ganadores, goty)}
           />
         )}
 
@@ -293,6 +339,7 @@ function Boleta({
                     letraPick={letraPick}
                     letraCategoria={letraCategoria}
                     tema={tema}
+                    acierto={aciertoDe(ganadores, p)}
                   />
                 ))}
               </div>
@@ -303,7 +350,28 @@ function Boleta({
         {/* Línea de corte y pie */}
         <div style={{ display: "flex", flexDirection: "column", height: alturaPie - 24, marginTop: "auto" }}>
           <Perforado ancho={anchoUtil} color={tema.acentoOscuro} />
-          {juicio && (
+          {puntaje && (
+            <div style={{ display: "flex", alignItems: "flex-end", justifyContent: "space-between", marginTop: "auto" }}>
+              <div style={{ display: "flex", flexDirection: "column", fontFamily: "Silkscreen", lineHeight: 1 }}>
+                <span style={{ fontSize: letraEtiqueta, color: tema.tenue }}>SCORE</span>
+                <div style={{ display: "flex", marginTop: 8, fontSize: letraScore, color: C.oro }}>
+                  {dosCifras(puntaje.bet)}
+                  <span style={{ color: tema.tenue }}>{`/${dosCifras(puntaje.anunciadas)}`}</span>
+                </div>
+              </div>
+              {/* Los ❤️ que también ganaron: el primer desempate del ranking. */}
+              <div style={{ display: "flex", alignItems: "center", gap: 12, fontFamily: "Silkscreen", fontSize: letraEtiqueta + 8, color: C.marfil }}>
+                <Icono nombre="corazon" tam={letraEtiqueta + 8} />
+                <span>{dosCifras(puntaje.fav)}</span>
+              </div>
+            </div>
+          )}
+          {puntaje && (
+            <div style={{ display: "flex", marginTop: 10, fontSize: letraLinea, lineHeight: 1.3, color: tema.tenue }}>
+              {resumenPuntaje(puntaje.bet, puntaje.anunciadas, puntaje.total)}
+            </div>
+          )}
+          {veredictoVisible && (
             <div
               style={{
                 display: "flex",
@@ -315,16 +383,16 @@ function Boleta({
                 color: tema.acento,
               }}
             >
-              {juicio.titulo}
+              {veredictoVisible.titulo}
             </div>
           )}
-          {juicio && (
+          {veredictoVisible && (
             <div style={{ display: "flex", marginTop: 4, fontSize: letraLinea, lineHeight: 1.3, color: tema.tenue }}>
-              {juicio.linea}
+              {veredictoVisible.linea}
             </div>
           )}
           {mostrarGoty && (
-            <div style={{ display: "flex", marginTop: juicio ? 6 : "auto", fontSize: 26, fontWeight: 800, color: C.marfil }}>
+            <div style={{ display: "flex", marginTop: veredictoVisible ? 6 : "auto", fontSize: 26, fontWeight: 800, color: C.marfil }}>
               {mostrarGoty}
             </div>
           )}
@@ -333,7 +401,7 @@ function Boleta({
               display: "flex",
               justifyContent: "space-between",
               alignItems: "center",
-              marginTop: juicio || mostrarGoty ? 10 : "auto",
+              marginTop: puntaje || veredictoVisible || mostrarGoty ? 10 : "auto",
               fontSize: 26,
               color: tema.tenue,
             }}
@@ -366,6 +434,7 @@ function Cartel({
   conCaratulas,
   historia,
   tema,
+  acierto,
 }: {
   pick: PickLegible;
   portadas: Portadas;
@@ -374,6 +443,7 @@ function Cartel({
   conCaratulas: boolean;
   historia: boolean;
   tema: Tema;
+  acierto: Acierto;
 }) {
   const relleno = conCaratulas ? (historia ? 32 : 24) : historia ? 22 : 16;
   const dentro = { ancho: ancho - relleno * 2, alto: alto - relleno * 2 };
@@ -427,7 +497,13 @@ function Cartel({
           {encabezado}
           <div style={{ display: "flex", flexDirection: "column", justifyContent: "center", maxWidth: dentro.ancho * 0.55 }}>
             {votos.map((v) => (
-              <LineaVoto key={v.iconos.join()} iconos={v.iconos} texto={v.nominado.titulo} letra={historia ? 30 : 24} />
+              <LineaVoto
+                key={v.iconos.join()}
+                iconos={v.iconos}
+                texto={v.nominado.titulo}
+                letra={historia ? 30 : 24}
+                acerto={acierto(v.nominado)}
+              />
             ))}
           </div>
         </div>
@@ -441,6 +517,7 @@ function Cartel({
             alto={dentro.alto - alturaTitulo - (historia ? 24 : 16)}
             historia={historia}
             tenue={tema.tenue}
+            acierto={acierto}
           />
         </div>
       )}
@@ -455,6 +532,7 @@ function Caratulas({
   alto,
   historia,
   tenue,
+  acierto,
 }: {
   votos: { iconos: Voto[]; nominado: NonNullable<PickLegible["fav"]>; src: string | null; color: string }[];
   unoSolo: boolean;
@@ -462,6 +540,7 @@ function Caratulas({
   alto: number;
   historia: boolean;
   tenue: string;
+  acierto: Acierto;
 }) {
   const letra = historia ? 32 : 26;
   if (unoSolo) {
@@ -472,12 +551,15 @@ function Caratulas({
       <div style={{ display: "flex", alignItems: "center", gap: historia ? 36 : 28, marginTop: historia ? 24 : 16, height: alto }}>
         <Caratula src={v.src} titulo={v.nominado.titulo} alto={altoCaratula} color={v.color} />
         <div style={{ display: "flex", flexDirection: "column", gap: 14, flex: 1 }}>
-          <div style={{ display: "flex", gap: 10 }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
             {v.iconos.map((n) => (
               <Icono key={n} nombre={n} tam={n === "corazon" ? 40 : 50} />
             ))}
+            <Marca acerto={acierto(v.nominado)} tam={historia ? 48 : 40} alFinal={false} />
           </div>
-          <div style={{ display: "flex", fontSize: historia ? 52 : 40, fontWeight: 800, lineHeight: 1.1 }}>{v.nominado.titulo}</div>
+          <div style={{ display: "flex", fontSize: historia ? 52 : 40, fontWeight: 800, lineHeight: 1.1, ...apagado(acierto(v.nominado)) }}>
+            {v.nominado.titulo}
+          </div>
           <div style={{ display: "flex", fontSize: historia ? 26 : 22, color: tenue }}>
             {v.iconos.length === 2 ? "Mi corazón y mi apuesta" : v.iconos[0] === "corazon" ? "Quiero que gane" : "Apostaría"}
           </div>
@@ -496,8 +578,13 @@ function Caratulas({
             <div key={v.iconos.join()} style={{ display: "flex", alignItems: "center", gap: 18, width: anchoCelda }}>
               <Caratula src={v.src} titulo={v.nominado.titulo} alto={alto} color={v.color} />
               <div style={{ display: "flex", flexDirection: "column", gap: 10, width: anchoCelda - anchoCaratula - 18 }}>
-                <Icono nombre={v.iconos[0]} tam={v.iconos[0] === "corazon" ? 32 : 40} />
-                <span style={{ fontSize: letra, fontWeight: 800, lineHeight: 1.25 }}>{v.nominado.titulo}</span>
+                <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+                  <Icono nombre={v.iconos[0]} tam={v.iconos[0] === "corazon" ? 32 : 40} />
+                  <Marca acerto={acierto(v.nominado)} tam={32} alFinal={false} />
+                </div>
+                <span style={{ fontSize: letra, fontWeight: 800, lineHeight: 1.25, ...apagado(acierto(v.nominado)) }}>
+                  {v.nominado.titulo}
+                </span>
               </div>
             </div>
           );
@@ -521,7 +608,12 @@ function Caratulas({
             <div style={{ display: "flex", marginTop: 4 }}>
               <Icono nombre={v.iconos[0]} tam={v.iconos[0] === "corazon" ? 24 : 30} />
             </div>
-            <span style={{ fontSize: letra, fontWeight: 800, lineHeight: 1.3, textAlign: "left" }}>{v.nominado.titulo}</span>
+            <span style={{ fontSize: letra, fontWeight: 800, lineHeight: 1.3, textAlign: "left", ...apagado(acierto(v.nominado)) }}>
+              {v.nominado.titulo}
+            </span>
+            <div style={{ display: "flex", marginTop: 6 }}>
+              <Marca acerto={acierto(v.nominado)} tam={32} alFinal={false} />
+            </div>
           </div>
         </div>
       ))}
@@ -557,7 +649,7 @@ function Caratula({ src, titulo, alto, color }: { src: string | null; titulo: st
   );
 }
 
-function LineaVoto({ iconos, texto, letra }: { iconos: Voto[]; texto: string; letra: number }) {
+function LineaVoto({ iconos, texto, letra, acerto }: { iconos: Voto[]; texto: string; letra: number; acerto: boolean | undefined }) {
   return (
     <div style={{ display: "flex", alignItems: "center", gap: 12, fontSize: letra, fontWeight: 800, lineHeight: 1.3 }}>
       <div style={{ display: "flex", alignItems: "center", gap: 6, flexShrink: 0 }}>
@@ -565,7 +657,8 @@ function LineaVoto({ iconos, texto, letra }: { iconos: Voto[]; texto: string; le
           <Icono key={n} nombre={n} tam={n === "corazon" ? 24 : 30} />
         ))}
       </div>
-      <span style={{ overflow: "hidden", whiteSpace: "nowrap", textOverflow: "ellipsis" }}>{texto}</span>
+      <span style={{ overflow: "hidden", whiteSpace: "nowrap", textOverflow: "ellipsis", ...apagado(acerto) }}>{texto}</span>
+      <Marca acerto={acerto} tam={24} alFinal={false} />
     </div>
   );
 }
@@ -589,6 +682,7 @@ function Fila({
   letraPick,
   letraCategoria,
   tema,
+  acierto,
 }: {
   pick: PickLegible;
   alto: number;
@@ -596,15 +690,18 @@ function Fila({
   letraPick: number;
   letraCategoria: number;
   tema: Tema;
+  acierto: Acierto;
 }) {
-  const lineas: { iconos: Voto[]; texto: string }[] = mismoJuego(pick)
-    ? [{ iconos: ["corazon", "moneda"], texto: pick.fav!.titulo }]
+  const lineas: { iconos: Voto[]; nominado: Nominado }[] = mismoJuego(pick)
+    ? [{ iconos: ["corazon", "moneda"], nominado: pick.fav! }]
     : // Un pick vacío no se pinta: basta con uno de los dos (la fila centra en vertical).
       [
-        ...(pick.fav ? [{ iconos: ["corazon"] as Voto[], texto: pick.fav.titulo }] : []),
-        ...(pick.bet ? [{ iconos: ["moneda"] as Voto[], texto: pick.bet.titulo }] : []),
+        ...(pick.fav ? [{ iconos: ["corazon"] as Voto[], nominado: pick.fav }] : []),
+        ...(pick.bet ? [{ iconos: ["moneda"] as Voto[], nominado: pick.bet }] : []),
       ];
   const tamIcono = Math.round(letraPick * 0.8);
+  // La palomita y el tache miden 8×8: a un múltiplo de 8 para que no se vean borrosos.
+  const tamMarca = Math.max(16, Math.round(tamIcono / 8) * 8);
   const anchoIconos = Math.round(tamIcono * 2.4) + 20;
 
   return (
@@ -637,7 +734,10 @@ function Fila({
               <Icono key={n} nombre={n} tam={tamIcono} />
             ))}
           </div>
-          <span style={{ overflow: "hidden", whiteSpace: "nowrap", textOverflow: "ellipsis" }}>{l.texto}</span>
+          <span style={{ overflow: "hidden", whiteSpace: "nowrap", textOverflow: "ellipsis", ...apagado(acierto(l.nominado)) }}>
+            {l.nominado.titulo}
+          </span>
+          <Marca acerto={acierto(l.nominado)} tam={tamMarca} />
         </div>
       ))}
     </div>

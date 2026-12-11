@@ -42,6 +42,17 @@ export function puntuar(picks: Pick[], ganadores: Ganadores, cats?: ReadonlySet<
   return p;
 }
 
+/** Resumen del puntaje: cuántas 💰 atinó de las ya anunciadas y cuántas faltan. Lo usan la boleta y su imagen. */
+export function resumenPuntaje(bet: number, anunciadas: number, total: number): string {
+  const atino = bet === 1 ? "Atinaste 1 apuesta" : `Atinaste ${bet} apuestas`;
+  const faltan = total - anunciadas;
+  const pendiente = faltan === 0 ? "" : faltan === 1 ? " Falta 1 categoría por anunciar." : ` Faltan ${faltan} por anunciar.`;
+  return `${atino} de ${anunciadas} ${anunciadas === 1 ? "anunciada" : "anunciadas"}.${pendiente}`;
+}
+
+/** El marcador de arcade: 07, 17. */
+export const dosCifras = (n: number) => String(n).padStart(2, "0");
+
 export type IdLiga = "5" | "10" | "todas";
 
 export type Liga = {
