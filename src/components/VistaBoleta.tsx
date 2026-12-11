@@ -1,6 +1,6 @@
 import type { Nominado } from "@/data/nominados";
 import { fechaSello, legible, type Pick } from "@/lib/picks";
-import { puntuar, type Ganadores } from "@/lib/puntaje";
+import { dosCifras, puntuar, resumenPuntaje, type Ganadores } from "@/lib/puntaje";
 import { imagenTrama, temaDe, type Tema } from "@/lib/temas";
 import { lineaGoty, mismoJuego, veredicto } from "@/lib/veredicto";
 import type { CSSProperties } from "react";
@@ -14,16 +14,6 @@ function resumen(coinciden: number, total: number): string {
   if (coinciden === 0) return "Tu corazón y tu apuesta no coinciden en ninguna.";
   return `En ${coinciden} de ${total} tu corazón y tu apuesta van con el mismo juego.`;
 }
-
-/** Resumen del puntaje: cuántas 💰 atinó de las ya anunciadas y cuántas faltan. */
-function resumenPuntaje(bet: number, anunciadas: number, total: number): string {
-  const atino = bet === 1 ? "Atinaste 1 apuesta" : `Atinaste ${bet} apuestas`;
-  const faltan = total - anunciadas;
-  const pendiente = faltan === 0 ? "" : faltan === 1 ? " Falta 1 categoría por anunciar." : ` Faltan ${faltan} por anunciar.`;
-  return `${atino} de ${anunciadas} ${anunciadas === 1 ? "anunciada" : "anunciadas"}.${pendiente}`;
-}
-
-const dosCifras = (n: number) => String(n).padStart(2, "0");
 
 /**
  * El tema como variables CSS: las utilidades de Tailwind (bg-panel, text-tenue, text-acento…) y `marco`,

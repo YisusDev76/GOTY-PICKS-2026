@@ -46,6 +46,7 @@ export function Exportar({
   backend,
   idGuardado,
   clasica: clasicaInicial = false,
+  anunciados = 0,
 }: {
   codigo: string;
   nombre: string;
@@ -54,6 +55,8 @@ export function Exportar({
   idGuardado?: string;
   /** Si la página llegó con `t=clasica`. */
   clasica?: boolean;
+  /** Ganadores ya anunciados: con link guardado antes de la gala, la imagen marca los aciertos. */
+  anunciados?: number;
 }) {
   const router = useRouter();
   const [formato, setFormato] = useState<Formato>("historia");
@@ -95,7 +98,7 @@ export function Exportar({
   const recorte = elegido && elegido.id !== "todas" ? elegido.picks : null;
 
   // Con link corto, la imagen lleva su folio: la historia de "Las 5" apunta a la boleta completa guardada.
-  const src = urlImagen(recorte ? codificar(recorte) : codigo, nombre, formato, idCorto, clasica);
+  const src = urlImagen(recorte ? codificar(recorte) : codigo, nombre, formato, idCorto, clasica, anunciados);
   const archivo = `goty-picks-2026-${formato}${recorte ? `-${alcance}` : ""}.png`;
 
   async function obtenerArchivo(): Promise<File> {

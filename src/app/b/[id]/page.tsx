@@ -7,6 +7,7 @@ import { Exportar } from "@/components/Exportar";
 import { VistaBoleta } from "@/components/VistaBoleta";
 import { leerGanadores, puntajeDesde } from "@/lib/ganadores";
 import { decodificar, esClasica, limpiarNombre, urlImagen } from "@/lib/picks";
+import { puntuar } from "@/lib/puntaje";
 import { vistaPrevia } from "@/lib/veredicto";
 import { supabase } from "@/lib/supabase";
 
@@ -33,10 +34,16 @@ export async function generateMetadata({ params, searchParams }: Props): Promise
   // Boleta personal: que los buscadores no la indexen (la página pública es /the-game-awards-2026).
   if (!boleta) return { robots: { index: false } };
   const titulo = boleta.nombre ? `Los picks de ${boleta.nombre} · GOTY 2026` : "Picks · GOTY 2026";
+  // Con la gala en curso o terminada, la vista previa (título e imagen) dice cuántas atinó; solo si la boleta
+  // se guardó antes del pre-show, como la imagen.
+  const ganadores = await leerGanadores();
+  const aTiempo = boleta.creadaEn < puntajeDesde();
+  const puntaje = aTiempo && ganadores.size > 0 ? puntuar(boleta.picks, ganadores) : null;
+  const imagen = urlImagen(boleta.codigo, boleta.nombre, "post", id, clasica, aTiempo ? ganadores.size : 0);
   return {
     title: titulo,
     robots: { index: false },
-    openGraph: { ...vistaPrevia(titulo, boleta.picks), images: [urlImagen(boleta.codigo, boleta.nombre, "post", id, clasica)] },
+    openGraph: { ...vistaPrevia(titulo, boleta.picks, puntaje), images: [imagen] },
     twitter: { card: "summary_large_image" },
   };
 }
@@ -66,7 +73,14 @@ export default async function BoletaCompartida({ params, searchParams }: Props) 
         Arma tu propia boleta
       </Link>
       <EntrarRanking codigo={boleta.codigo} ajena />
-      <Exportar codigo={boleta.codigo} nombre={boleta.nombre} backend idGuardado={id} clasica={clasica} />
+      <Exportar
+        codigo={boleta.codigo}
+        nombre={boleta.nombre}
+        backend
+        idGuardado={id}
+        clasica={clasica}
+        anunciados={tardia ? 0 : ganadores.size}
+      />
     </main>
   );
 }

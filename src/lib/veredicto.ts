@@ -1,5 +1,6 @@
 import type { Nominado } from "@/data/nominados";
 import { legible, type Pick, type PickLegible } from "@/lib/picks";
+import { resumenPuntaje, type Puntaje } from "@/lib/puntaje";
 
 /*
  * El veredicto de la boleta: qué tanto van juntos tu ❤️ (quiero que gane) y tu 💰 (apostaría).
@@ -61,9 +62,20 @@ export function lineaGoty(filas: PickLegible[]): string | null {
  * Título y descripción de la vista previa del link (WhatsApp, X, Discord): el veredicto va en el título, para que
  * se lea antes de abrir el link, y su línea (más la del GOTY) en la descripción.
  */
-export function vistaPrevia(titulo: string, picks: Pick[]): { title: string; description?: string } {
+export function vistaPrevia(
+  titulo: string,
+  picks: Pick[],
+  puntaje: Puntaje | null = null,
+): { title: string; description?: string } {
   const filas = legible(picks);
   const juicio = veredicto(filas);
+  // Con ganadores ya anunciados, el título dice cuántas atinó (lo primero que se lee en WhatsApp).
+  if (puntaje && puntaje.anunciadas > 0) {
+    return {
+      title: `${titulo} · ${puntaje.bet}/${puntaje.anunciadas} aciertos`,
+      description: resumenPuntaje(puntaje.bet, puntaje.anunciadas, puntaje.total),
+    };
+  }
   const descripcion = [juicio?.linea, lineaGoty(filas)].filter(Boolean).join(" ");
   return {
     title: juicio ? `${titulo} · ${juicio.titulo}` : titulo,
