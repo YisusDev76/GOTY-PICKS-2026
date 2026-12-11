@@ -47,26 +47,32 @@ export type IdLiga = "5" | "10" | "todas";
 export type Liga = {
   id: IdLiga;
   nombre: string;
-  /** Índices en CATEGORIAS de las categorías que juegan en esta liga. */
+  /** Índices en CATEGORIAS de las categorías que puntúan en esta liga. */
   cats: ReadonlySet<number>;
+  /** Las categorías en las que hay que tener pick para entrar a la liga. */
+  requisito: ReadonlySet<number>;
 };
 
 const indices = (cats: typeof CATEGORIAS) => new Set(cats.map((c) => CATEGORIAS.indexOf(c)));
 
+const LAS_5 = indices(categoriasPrincipales(5));
+const LAS_10 = indices(categoriasPrincipales(10));
+
 /**
  * Las ligas del ranking. Quien marcó Las 5 compite contra quien marcó Las 5, y quien marcó todo compite
- * en las tres, cada una contando solo sus categorías.
+ * en las tres, cada una contando solo sus categorías. Las 5 y Las 10 piden pick en todas sus categorías; a
+ * Todas se entra con Las 10 completas, porque hay categorías de nicho que mucha gente deja vacías (valen 0).
  */
 export const LIGAS: Liga[] = [
-  { id: "5", nombre: "Las 5", cats: indices(categoriasPrincipales(5)) },
-  { id: "10", nombre: "Las 10", cats: indices(categoriasPrincipales(10)) },
-  { id: "todas", nombre: "Todas", cats: indices(CATEGORIAS) },
+  { id: "5", nombre: "Las 5", cats: LAS_5, requisito: LAS_5 },
+  { id: "10", nombre: "Las 10", cats: LAS_10, requisito: LAS_10 },
+  { id: "todas", nombre: "Todas", cats: indices(CATEGORIAS), requisito: LAS_10 },
 ];
 
-/** Una boleta entra a una liga si tiene algún pick (❤️ o 💰) en cada una de sus categorías. */
+/** Una boleta entra a una liga si tiene algún pick (❤️ o 💰) en cada categoría de su requisito. */
 export function entraEnLiga(picks: Pick[], liga: Liga): boolean {
   const tiene = new Set(picks.map((p) => p.cat));
-  for (const c of liga.cats) if (!tiene.has(c)) return false;
+  for (const c of liga.requisito) if (!tiene.has(c)) return false;
   return true;
 }
 

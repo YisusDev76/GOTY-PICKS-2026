@@ -231,9 +231,10 @@ Además:
 
 - **1 punto por cada 💰 acertada.** ❤️ no suma ni resta, y una 💰 vacía vale 0.
 - **Desempates**: más ❤️ acertados y después quien guardó su boleta final primero.
-- **Ligas**: Las 5, Las 10 y Todas. Entras a una liga si tu boleta tiene un pick (❤️ o 💰) en cada una de
-  sus categorías, y en cada liga solo cuentan esas. Así quien marcó Las 5 no compite contra quien marcó las 30,
-  y quien marcó las 30 juega en las tres.
+- **Ligas**: Las 5, Las 10 y Todas. Entras a Las 5 o a Las 10 si tu boleta tiene un pick (❤️ o 💰) en cada
+  una de sus categorías; a Todas, con Las 10 completas (las categorías que dejaste vacías valen 0). En cada liga
+  solo cuentan sus categorías. Así quien marcó Las 5 no compite contra quien marcó las 30, y quien marcó Las 10
+  o más juega en las tres.
 - **Candado de hora**: la app no muestra ningún ganador antes de `inicioPreshow` (en `ediciones/2026.ts`),
   aunque haya filas en la tabla. Por eso el ensayo con ganadores falsos no se ve en el sitio. Para ensayar,
   `PUNTAJE_DESDE=2026-12-08T00:00:00Z` adelanta esa hora (en `.env.local` o en el entorno *Preview* de
@@ -362,6 +363,10 @@ la vista previa del sitio y el favicon.
 
 Cada versión tiene su etiqueta en git (`git show v1.3.0`).
 
+- **v1.11.1** (10 dic 2026): a la liga Todas se entra con Las 10 completas; las demás categorías vacías valen 0
+  (antes pedía las 30). `Liga` separa `cats` (lo que puntúa) de `requisito` (lo que hay que tener para entrar).
+  Corrección de datos: la boleta de Baity, armada a las 3:27 p.m. pero nunca registrada, entró a `invitados`
+  con la hora de su link `/b/m02rzf0r`.
 - **v1.11.0** (10 dic 2026): boletas de invitados. `/admin/invitados` registra la boleta de alguien que no entró
   con Google: alias más ❤️/💰 de las 10 principales (la 💰 va igual que el ❤️ salvo que elijas otra) o su link.
   Tabla nueva `invitados` en `schema.sql` (solo admin escribe, solo antes del cierre). El ranking la suma a las
