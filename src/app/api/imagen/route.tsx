@@ -1,5 +1,6 @@
 import { ImageResponse } from "next/og";
 import { CATEGORIAS, type Nominado } from "@/data/nominados";
+import { leerBoleta } from "@/lib/boletas";
 import { consultarGanadores, puntajeDesde } from "@/lib/ganadores";
 import { C, caratula, dominio, fondoDe, fuentes, Icono, Marco, oroFoil } from "@/lib/imagen";
 import {
@@ -15,7 +16,6 @@ import {
   type PickLegible,
 } from "@/lib/picks";
 import { dosCifras, puntuar, resumenPuntaje, type Ganadores, type Puntaje } from "@/lib/puntaje";
-import { supabase } from "@/lib/supabase";
 import { imagenTrama, rgba, temaDe, type Tema } from "@/lib/temas";
 import { lineaGoty, veredicto, type Veredicto } from "@/lib/veredicto";
 
@@ -91,12 +91,10 @@ export async function GET(request: Request) {
  * Con la fecha en que se guardó: solo una boleta de antes del pre-show marca aciertos.
  */
 async function folioDe(folio: string | null, picks: Pick[]): Promise<{ id: string; creadaEn: Date } | null> {
-  const db = supabase();
-  if (!db || !folio || !/^[a-z0-9]{8}$/.test(folio)) return null;
-  const { data, error } = await db.from("boletas").select("codigo, creada_en").eq("id", folio).maybeSingle();
-  if (error) console.error("Supabase folio de la imagen", error);
+  if (!folio) return null;
+  const data = await leerBoleta(folio);
   if (!data || !contenidaEn(picks, decodificar(data.codigo))) return null;
-  return { id: folio, creadaEn: new Date(data.creada_en as string) };
+  return { id: folio, creadaEn: new Date(data.creada_en) };
 }
 
 /** Si un voto ganó su categoría; undefined si la categoría aún no se anuncia (o la imagen no marca aciertos). */

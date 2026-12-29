@@ -1,5 +1,6 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import { CIERRE } from "@/lib/cierre";
 
 /**
  * Refresca la sesión de Supabase (el token dura una hora) y reescribe sus cookies, antes de que la página la lea.
@@ -9,7 +10,7 @@ import { NextResponse, type NextRequest } from "next/server";
 export async function proxy(request: NextRequest) {
   const url = process.env.SUPABASE_URL;
   const key = process.env.SUPABASE_ANON_KEY;
-  if (!url || !key) return NextResponse.next();
+  if (CIERRE || !url || !key) return NextResponse.next();
 
   let respuesta = NextResponse.next({ request });
   const db = createServerClient(url, key, {

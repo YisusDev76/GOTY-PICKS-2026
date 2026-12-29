@@ -4,6 +4,7 @@ import type { AvisoParticipacion } from "@/app/auth/acciones";
 import { Cuenta } from "@/components/Cuenta";
 import { IconoPixel } from "@/components/IconoPixel";
 import { TablaRanking, type DatosLiga } from "@/components/TablaRanking";
+import { CIERRE, filasDelCierre } from "@/lib/cierre";
 import { leerGanadores, puntajeAbierto } from "@/lib/ganadores";
 import { leerMiParticipacion, leerPendiente, participacionesAbiertas, type MiParticipacion } from "@/lib/participacion";
 import { entraEnLiga, LIGAS, ranking, type IdLiga } from "@/lib/puntaje";
@@ -30,6 +31,7 @@ const SIN_PARTICIPACION: MiParticipacion = { alias: null, participacion: null };
  * la noche de la gala los ganadores se cargan en vivo y el ranking tiene que estar al día.
  * Un ranking por liga (Las 5, Las 10, Todas): cada quien compite en las que cubre su boleta. Se calculan las
  * tres de una vez y TablaRanking cambia de liga en el navegador, sin volver aquí.
+ * Con la edición cerrada, la tabla sale de src/lib/cierre.ts y no hay cuenta.
  * La cuenta (login con Google) se pide solo aquí; src/proxy.ts refresca su sesión antes de esta página.
  */
 export default async function Ranking({ searchParams }: PageProps<"/ranking">) {
@@ -52,13 +54,13 @@ export default async function Ranking({ searchParams }: PageProps<"/ranking">) {
 
   // Antes del pre-show la tabla no se enseña: tampoco se mandan sus filas al navegador.
   const ligas: DatosLiga[] = LIGAS.map((l) => {
-    const filas = abierto ? ranking(participantes, l, ganadores) : [];
+    const filas = CIERRE ? filasDelCierre(CIERRE, l) : abierto ? ranking(participantes, l, ganadores) : [];
     return {
       id: l.id,
       nombre: l.nombre,
       categorias: l.cats.size,
       anunciadas: [...l.cats].filter((c) => ganadores.has(c)).length,
-      cuantos: participantes.filter((p) => entraEnLiga(p.picks, l)).length,
+      cuantos: CIERRE ? filas.length : participantes.filter((p) => entraEnLiga(p.picks, l)).length,
       filas: filas.slice(0, VISIBLES),
       resto: Math.max(0, filas.length - VISIBLES),
     };
@@ -95,7 +97,7 @@ export default async function Ranking({ searchParams }: PageProps<"/ranking">) {
         inicial={inicial}
         porDefecto={LIGA_DEFAULT}
         abierto={abierto}
-        participantes={participantes.length}
+        participantes={CIERRE?.participantes ?? participantes.length}
       />
 
       <Link href="/" className="boton-oro chaflan mt-6 block px-6 py-4 text-center [--corte:10px]">
