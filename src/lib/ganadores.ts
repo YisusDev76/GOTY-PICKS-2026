@@ -1,5 +1,6 @@
 import { connection } from "next/server";
 import { CATEGORIAS, EDICION } from "@/data/nominados";
+import { CIERRE } from "./cierre";
 import type { Ganadores } from "./puntaje";
 import { supabase } from "./supabase";
 
@@ -33,14 +34,16 @@ export async function leerGanadores(): Promise<Ganadores> {
 }
 
 /**
- * Ganadores ya anunciados, validados contra los datos de la edición (una fila con un índice que no
- * existe se ignora). Vacío si el puntaje aún no abre, si no hay Supabase o si la consulta falla:
- * la boleta se ve como siempre.
+ * Con la edición cerrada, los ganadores finales (src/lib/cierre.ts). Si no, los ya anunciados, validados
+ * contra los datos de la edición (una fila con un índice que no existe se ignora). Vacío si el puntaje aún
+ * no abre, si no hay Supabase o si la consulta falla: la boleta se ve como siempre.
  *
  * Sin `connection()`: la usa directo la página de ganadores, que es estática y se regenera cada minuto
  * (ISR). Las demás páginas van por `leerGanadores()`.
  */
 export async function consultarGanadores(): Promise<Ganadores> {
+  if (CIERRE) return new Map(CIERRE.ganadores.entries());
+
   const ganadores = new Map<number, number>();
   const db = supabase();
   if (!db || !puntajeAbierto()) return ganadores;

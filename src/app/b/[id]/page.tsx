@@ -5,25 +5,23 @@ import { cache } from "react";
 import { EntrarRanking } from "@/components/EntrarRanking";
 import { Exportar } from "@/components/Exportar";
 import { VistaBoleta } from "@/components/VistaBoleta";
+import { leerBoleta } from "@/lib/boletas";
 import { leerGanadores, puntajeDesde } from "@/lib/ganadores";
 import { decodificar, esClasica, limpiarNombre, urlImagen } from "@/lib/picks";
 import { puntuar } from "@/lib/puntaje";
 import { vistaPrevia } from "@/lib/veredicto";
-import { supabase } from "@/lib/supabase";
 
 type Props = PageProps<"/b/[id]">;
 
 // cache(): generateMetadata y la página piden la misma boleta, así solo consultamos una vez.
 const buscarBoleta = cache(async (id: string) => {
-  const db = supabase();
-  if (!db || !/^[a-z0-9]{8}$/.test(id)) return null;
-  const { data } = await db.from("boletas").select("codigo, nombre, creada_en").eq("id", id).maybeSingle();
+  const data = await leerBoleta(id);
   if (!data) return null;
   return {
     picks: decodificar(data.codigo),
-    codigo: data.codigo as string,
+    codigo: data.codigo,
     nombre: limpiarNombre(data.nombre),
-    creadaEn: new Date(data.creada_en as string),
+    creadaEn: new Date(data.creada_en),
   };
 });
 

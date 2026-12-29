@@ -1,6 +1,7 @@
 import { createServerClient } from "@supabase/ssr";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { cookies, headers } from "next/headers";
+import { CIERRE } from "./cierre";
 
 /**
  * httpOnly: el JavaScript de la página no puede leer el token (un XSS no se lo lleva). Se puede porque solo el
@@ -19,7 +20,7 @@ const OPCIONES_COOKIE = { httpOnly: true } as const;
 export async function clienteSesion(): Promise<SupabaseClient | null> {
   const url = process.env.SUPABASE_URL;
   const key = process.env.SUPABASE_ANON_KEY;
-  if (!url || !key) return null;
+  if (CIERRE || !url || !key) return null;
 
   const almacen = await cookies();
   return createServerClient(url, key, {

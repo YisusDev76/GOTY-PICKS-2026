@@ -65,7 +65,8 @@ Al final ves tu boleta en la app y la exportas como imagen lista para Instagram 
   pago, así que pasarse no genera factura: en el peor caso se deja de contar.
 - **Google OAuth** (el login): gratis, sin tarjeta.
 - **Supabase Free**: 500 MB de base de datos y hasta 50,000 usuarios activos al mes en Auth. Cada boleta pesa ~150 bytes, o sea, millones de boletas.
-  Ojo: un proyecto gratis se **pausa tras 1 semana sin actividad**; se reactiva desde el panel.
+  Ojo: un proyecto gratis se **pausa tras 1 semana sin actividad**; se reactiva desde el panel (hasta 1 año después).
+  Desde la v1.13.0 el sitio ya no la necesita: ver [Edición cerrada](#edición-cerrada).
 - La app **funciona sin Supabase**: si no configuras las variables, simplemente no aparece el botón de link corto.
 
 ## Estructura
@@ -74,11 +75,14 @@ Al final ves tu boleta en la app y la exportas como imagen lista para Instagram 
 src/
   data/
     ediciones/2026.ts      ← Categorías y nominados de 2026, solo datos (edítalos aquí)
+    ediciones/2026-cierre.ts ← Resultados finales de 2026: ganadores, ranking y links cortos
     juegos.ts              ← Catálogo de juegos y sus portadas, compartido entre años
     tipos.ts               ← Tipos: Juego, Nominado, Categoria, Edicion
     nominados.ts           ← La edición vigente: lo que importa el resto de la app
   lib/picks.ts             ← Tipos, codificación de la boleta en la URL y días para la gala
   lib/supabase.ts          ← Cliente de Supabase sin sesión (solo servidor)
+  lib/cierre.ts            ← Si la edición terminó, sirve sus resultados finales sin Supabase
+  lib/boletas.ts           ← Lee la boleta de un link corto (del cierre o de Supabase, solo servidor)
   lib/sesion.ts            ← Cliente con la sesión del login en cookies y `usuarioActual()` (solo servidor)
   proxy.ts                 ← Refresca la sesión antes de /ranking y /admin (el antiguo middleware)
   lib/puntaje.ts           ← Puntaje, ligas y orden del ranking (funciones puras)
@@ -252,6 +256,18 @@ Además:
 - **Cargar ganadores**: en `supabase/chuleta-ganadores.sql` hay una línea comentada por nominado. Se
   descomenta la del ganador, se selecciona y se corre en el SQL Editor. Es un upsert: correr otra corrige.
 
+## Edición cerrada
+
+La gala ya pasó, así que los resultados de 2026 viven en el código (`src/data/ediciones/2026-cierre.ts`) y el
+sitio sigue completo aunque Supabase pause el proyecto.
+
+- **Sale del archivo**: los 30 ganadores, la tabla final de cada liga y los links cortos que ya existían.
+- **Se apaga**: el login con Google, `/admin` y crear links cortos nuevos. Armar una boleta, `/resultado` y la
+  imagen siguen igual, porque nunca necesitaron la base.
+- **Datos personales**: del ranking solo se guardan el alias y los aciertos, que ya eran públicos. Los picks de
+  cada participante se quedan en Supabase. Los links cortos que no son del autor van sin nombre.
+- **Volver a la base** (o abrir otra edición): `CIERRE = null` en `src/lib/cierre.ts`.
+
 ## Página de nominados y ganadores
 
 `/the-game-awards-2026` es la página que tiene que encontrar quien busque los nominados, la hora o los
@@ -363,6 +379,8 @@ la vista previa del sitio y el favicon.
 
 Cada versión tiene su etiqueta en git (`git show v1.3.0`).
 
+- **v1.13.0** (29 dic 2026): edición cerrada. Ganadores, ranking y links cortos quedan fijos en el código y el sitio
+  deja de depender de Supabase. Ver [Edición cerrada](#edición-cerrada).
 - **v1.12.0** (10 dic 2026): la imagen marca los aciertos. Con folio (`b`) de una boleta guardada antes del
   pre-show y `r` (cuántos ganadores había al armar la URL), cada voto lleva palomita o tache de píxel, el juego
   que no ganó se apaga y el pie trae el marcador `SCORE` con los ❤️ acertados, como la boleta de la app. La vista
